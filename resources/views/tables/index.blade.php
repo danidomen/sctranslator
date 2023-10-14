@@ -1,0 +1,71 @@
+@extends('layouts.app')
+
+@section('content')
+    @include('toolbox', ['locale' => $locale, 'hash' => $hash])
+    <h1>Translated Records - {{$locale}}</h1>
+    @include('tables.search')
+    <nav aria-label="Pagination">
+        <ul class="pagination flex-wrap">
+            
+        </ul>
+    </nav>
+    <div id="records-list" class="table container-fluid">
+        <div class="row container-fluid pt-3">
+            <div class="col-12 col-md-3 h6">Tag</div>
+            <div class="col-12 col-md-9 h6">Translation</div>
+        </div>
+        <div id="records-list-body" class="container-fluid">
+        </div>
+    </div>
+    <nav aria-label="Pagination">
+        <ul class="pagination flex-wrap">
+            
+        </ul>
+    </nav>
+@endsection
+
+@section('after_scripts')
+<script>
+    $(document).ready(function() {
+        executeQuery();
+    });
+
+    $(document).on('submit', '#search-form', function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        executeQuery(); 
+    });
+
+    function executeQuery(page = 1){
+        $('#records-list #records-list-body').html('');
+        $('.pagination').html('');
+        $.post('/query-data', {
+            hash: '{{ $hash }}',
+            locale : '{{ $locale }}',
+            search : $('#search').val(),
+            page
+        }
+        , function(result) {
+            if (result.status == 'success'){
+                result.message.data.forEach(function(record) {
+                    $('#records-list #records-list-body').append(`
+                    <div class="row">
+                        <div class="col-12 col-md-3 original_tag">` + record.original_tag + `</div>
+                        <div class="col-12 col-md-9">
+                            <div class="translation-bubble">
+                                <span class="text">`
+                                + (record.account_value.length > 0 ? record.account_value : (record.local_value.length > 0 ? record.local_value : record.original_value)) +
+                                `</span>
+                            </div>
+                        </div>
+                    </div>
+                    `);
+                });
+                generatePagination(result);
+            } else {
+                console.error(result);
+            }
+        },'json');
+    }
+</script>
+@endsection
