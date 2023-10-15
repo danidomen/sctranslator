@@ -76,6 +76,17 @@ window.onExpandableTextareaInput = function (_ref) {
   rows = Math.ceil((elm.scrollHeight - elm._baseScrollHeight) / 19);
   elm.rows = rows == 0 ? 1 : rows + 1;
 };
+window.copyToClipboard = function (element_id) {
+  // Obtener el campo de texto
+  var textToCopy = document.getElementById(element_id);
+
+  // Copiar el texto seleccionado
+  navigator.clipboard.writeText(textToCopy.value).then(function () {
+    alert("Text copied to clipboard");
+  })["catch"](function (err) {
+    console.error('No se pudo copiar el texto: ', err);
+  });
+};
 document.addEventListener('input', onExpandableTextareaInput);
 
 /***/ }),

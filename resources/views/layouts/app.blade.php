@@ -13,7 +13,7 @@
     <link href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css" rel="stylesheet">
     <link href="/css/app.css?v={{ time() }}" type="text/css" rel="stylesheet">
 </head>
-<body>
+<body class="pt-3">
     <div class="container-fluid">
         @yield('content')
     </div>

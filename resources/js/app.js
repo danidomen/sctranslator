@@ -84,5 +84,17 @@ window.onExpandableTextareaInput = function({ target:elm }){
     elm.rows = rows == 0 ? 1 : rows + 1;
 }
 
+window.copyToClipboard = function(element_id) {
+    // Obtener el campo de texto
+    const textToCopy = document.getElementById(element_id);
+
+    // Copiar el texto seleccionado
+    navigator.clipboard.writeText(textToCopy.value).then(function() {
+        alert("Text copied to clipboard");
+    }).catch(function(err) {
+        console.error('No se pudo copiar el texto: ', err);
+    });
+}
+
 document.addEventListener('input', onExpandableTextareaInput);
 

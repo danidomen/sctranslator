@@ -7,8 +7,11 @@ use App\Models\TranslationAccountRecord;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\TranslationRecord;
+use Exception;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class IndexController extends Controller
 {
@@ -26,7 +29,6 @@ class IndexController extends Controller
             if ($account) {
                 $title = 'Translations: '.$account->account_name;
             }
-
             $url = $hash.'/'.$token;
         }
         return view('welcome', ['hash' => $hash, 'token_admin' => $token, 'url' => $url, 'title' => $title]);
@@ -34,36 +36,34 @@ class IndexController extends Controller
 
     public function edit($locale, $hash, $token_admin = null){
         $template = 'tables.index';
+        $catalog_name = 'Global';
+        $cookie = false;
+        $is_admin = false;
         
         if (!in_array($locale, $this->validLocales())) {
             $locale = 'en';
         }
-        $cookie = false;
-        if ($token_admin) {
-            //Search TranslationAccount by hash and token
-            $account = TranslationAccount::where('translation_hash', '=', $hash)
-                                         ->where('admin_token', '=', $token_admin)
-                                         ->first();
+        
+        if ($hash != 'global') {
+            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
             if ($account) {
-                $template = 'tables.admin';
-
-                $cookieValue = json_encode([
-                    'token_admin' => $account->admin_token,
-                    'hash' => $account->translation_hash
-                ]);
-                // Crear cookie
-                $cookie = Cookie::make(
-                    'translationAccount',      // Nombre de la cookie
-                    $cookieValue,              // Valor de la cookie
-                    60,                        // Duración (60 minutos)
-                    null,                      // Ruta
-                    null,                      // Dominio
-                    true,                      // Secure (https)
-                    true                       // HttpOnly
-                );
+                $catalog_name = $account->account_name;
+                if ($token_admin && $token_admin == $account->admin_token) {
+                    $is_admin = true;
+                }
             }
         }
-        $response = new \Illuminate\Http\Response(view($template, ['hash' => $hash, 'token_admin' => $token_admin, 'locale' => $locale]));
+        if ($is_admin && $account) {
+            $template = 'tables.admin';
+
+            $cookieValue = json_encode([
+                'token_admin' => $account->admin_token,
+                'hash' => $account->translation_hash
+            ]);
+            // Crear cookie
+            $cookie = $this->generateTranslationCookie($cookieValue);
+        }
+        $response = new \Illuminate\Http\Response(view($template, ['hash' => $hash, 'token_admin' => $token_admin, 'locale' => $locale, 'catalog_name' => $catalog_name]));
         if ($cookie) {
             $response->withCookie($cookie);
         }
@@ -77,6 +77,7 @@ class IndexController extends Controller
             'message' => 'undefined'
         ];
 
+        $filters = $request->input('filters');
         $locale = $request->input('locale');
         if (!$locale || !in_array($locale, $this->validLocales())) {
             $locale = 'en';
@@ -116,6 +117,35 @@ class IndexController extends Controller
                     ->orWhere(DB::raw('COALESCE(ar.value, "")'), 'LIKE', '%' . $searchText . '%');
             });
         }
+        if ($filters) {
+            foreach ($filters as $filter => $val){
+                if ($val == 'true' && in_array($filter, $this->validFilters())) {
+                    if ($filter == 'reviewed') {
+                        $translatedRecords->where('ar.value', '!=', '');
+                    }
+                    if ($filter == 'pending') {
+                        $translatedRecords->where(function ($query) {
+                            $query->where('ar.value', '=', '')
+                                  ->orWhereNull('ar.value');
+                        });
+                    }
+                    if ($filter == 'empty') {
+                        $translatedRecords->where(function($query) {
+                            $query->where(function($q1) {
+                                $q1->where('rl.value', '=', '')
+                                   ->orWhereNull('rl.value');
+                            })
+                            ->where(function($q2) {
+                                $q2->where('ar.value', '=!', '')
+                                    ->orWhereNull('ar.value');
+                            });
+                        });
+                    }
+                }
+            }
+        }
+        $query = vsprintf(str_replace(array('?'), array('\'%s\''), $translatedRecords->toSql()), $translatedRecords->getBindings());
+        //dump($query);
         $translatedRecords = $translatedRecords->paginate((int)$request->input('per_page', 1000), ['*'], 'page', (int)$request->input('page', 1));
 
         $result = [
@@ -190,7 +220,7 @@ class IndexController extends Controller
         } else {
             $result = [
                 'status' => 'error',
-                'message' => 'locale_required'
+                'message' => 'valid_locale_required'
             ];
         }
         
@@ -226,15 +256,7 @@ class IndexController extends Controller
                         'hash' => $account->translation_hash
                     ]);
                     // Crear cookie
-                    $cookie = Cookie::make(
-                        'translationAccount',      // Nombre de la cookie
-                        $cookieValue,              // Valor de la cookie
-                        60,                        // Duración (60 minutos)
-                        null,                      // Ruta
-                        null,                      // Dominio
-                        true,                      // Secure (https)
-                        true                       // HttpOnly
-                    );
+                    $cookie = $this->generateTranslationCookie($cookieValue);
                 
                 }else{
                     $result = [
@@ -292,11 +314,11 @@ class IndexController extends Controller
                  ->where('ar.locale', '=', $locale)
                  ->where('ar.id_account', '=', $id_account);
         })
-        ->where('translation_records.locale', '=', 'en')->limit(100)->get();
+        ->where('translation_records.locale', '=', 'en')->get();
 
         $fileContent = '';
         foreach ($translatedRecords as $record) {
-            $value = $record->account_value ?? $record->local_value ?? $record->original_value;
+            $value = $record->account_value != '' ? $record->account_value : ($record->local_value != '' ? $record->local_value : $record->original_value);
             $fileContent .= "{$record->original_tag}={$value}\r\n";
         }
 
@@ -313,22 +335,196 @@ class IndexController extends Controller
             ->header('Content-Disposition', 'attachment; filename=' . $filename);
     }
 
+    public function upload(Request $request)
+    {
+        $result = [
+            'status' => 'error',
+            'message' => 'undefined'
+        ];
+
+        try{
+            $locale = $request->input('locale');
+            if ($locale && in_array($locale, $this->validLocales())) {
+                if ($hash = $request->input('hash')) {
+                    $account = TranslationAccount::where('translation_hash', '=', $hash)
+                                                    ->first();
+                    if ($account) {
+                        if ($admin_token = $request->input('token_admin')) {
+                            if ($admin_token == $account->admin_token) {
+                                $id_account = $account->id_account;
+                                // Validar archivo
+                                $validator = Validator::make($request->all(), [
+                                    'translationFile' => [
+                                        'required',
+                                        'max:16386',
+                                        'mimes:txt,ini',
+                                        function ($attribute, $value, $fail) {
+                                            if (!in_array($value->getClientOriginalExtension(), ['txt', 'ini'])) {
+                                                $fail($attribute.' must be a file of type: txt, ini.');
+                                            }
+                                        },
+                                    ]
+                                ]);
+                                
+                                if (!$validator->fails()) {
+    
+                                    // Guardar archivo temporalmente
+                                    $filePath = $request->file('translationFile')->store('temp');
+    
+                                    // Leer y procesar archivo
+                                    $fileContents = Storage::get($filePath);
+                                    // Eliminar archivo temporal
+                                    Storage::delete($filePath);
+    
+                                    $lines = explode("\n", $fileContents);
+    
+                                    $chunks = array_chunk($lines, 1000);
+                                    $date = now();
+                                    foreach ($chunks as &$chunk) {
+                                        $translations = [];
+                                        foreach ($chunk as $line) {
+                                            if(!empty(trim($line))){
+                                                $parts = explode('=', $line, 2);
+                                                if (count($parts) < 2) {
+                                                    continue;
+                                                }
+                                                $record_tag = trim($parts[0]);
+                                                $record_value = $parts[1];
+                                            }
+                                            $translations[] = [
+                                                'id_account' => $id_account,
+                                                'locale' => $locale,
+                                                'tag' => $record_tag,
+                                                'value' => $record_value,
+                                                'created_at' => $date,
+                                                'updated_at' => $date
+                                            ];
+                                        }
+                                       
+                                        TranslationAccountRecord::upsert(
+                                            $translations,
+                                            ['tag', 'locale', 'id_account'],
+                                            ['value', 'updated_at']
+                                        );
+                                        $chunk = [];
+                                    }
+                                    
+                                    $inserted = TranslationAccountRecord::where('updated_at', '=', $date)->count();
+    
+                                    $deleted = TranslationAccountRecord::where('locale', $locale)
+                                        ->where('id_account', $id_account)
+                                        ->whereNotIn('tag', function($query) {
+                                            $query->select('tag')
+                                                ->from(with(new TranslationRecord)->getTable())
+                                                ->where('locale', 'en');
+                                    })->delete();
+    
+                                    $total = $inserted - $deleted;
+    
+                                    if ($total > 0) {
+                                        $result = [
+                                            'status' => 'success',
+                                            'message' => [
+                                                'count' => $total,
+                                                'processed' => count($translations),
+                                                'deleted' => $deleted,
+                                                'inserted' => $inserted
+                                            ]
+                                        ];
+                                    } else {
+                                        $result = [
+                                            'status' => 'error',
+                                            'message' => 'not_valid_tags_found'
+                                        ];
+                                    }
+                                } else {
+                                    $result = [
+                                        'status' => 'error',
+                                        'message' => implode('<br>', $validator->errors()->all())
+                                    ];
+                                }
+                            } else {
+                                $result = [
+                                    'status' => 'error',
+                                    'message' => 'invalid_admin_token'
+                                ];
+                            
+                            }
+                        } else {
+                            $result = [
+                                'status' => 'error',
+                                'message' => 'admin_token_required'
+                            ];
+                        
+                        }
+                    } else {
+                        $result = [
+                            'status' => 'error',
+                            'message' => 'hash_required'
+                        ];
+                    }
+                } else {
+                    $result = [
+                        'status' => 'error',
+                        'message' => 'hash_required'
+                    ];
+                
+                }
+            } else {
+                $result = [
+                    'status' => 'error',
+                    'message' => 'valid_locale_required'
+                ];
+            }
+        }catch(\Exception $e){
+            $result = [
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ];
+        }
+
+        
+
+        return response()->json($result);
+    }
+
+    private function generateTranslationCookie($cookieValue) {
+        return Cookie::make(
+            'translationAccount',      // Nombre de la cookie
+            $cookieValue,              // Valor de la cookie
+            60 * 24 * 365,                        // Duración (60 minutos)
+            null,                      // Ruta
+            null,                      // Dominio
+            true,                      // Secure (https)
+            true                       // HttpOnly
+        );
+    }
+
+    private function validFilters(){
+        return [
+            'empty',
+            'pending',
+            'reviewed',
+        ];
+    }
+
     public function validLocales(){
         return [
             'es',
             'es_mx',
             'en',
-            'cn_simplied',
+            'cn_simplified',
             'cn_traditional',
             'de',
             'fr',
             'it',
             'jp',
             'pl',
+            'br',
             'pt',
-            'kr'
+            'kr',
+            'ru',
+            'nl'
         ];
     }
-
-    
 }

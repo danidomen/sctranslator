@@ -7,7 +7,7 @@ use App\Models\TranslationRecord;
 
 class ImportTranslationRecords extends Command
 {
-    protected $signature = 'import:translation-records {file}';
+    protected $signature = 'import:translation-records {file} {locale=en}';
     protected $description = 'Import translation records from a .txt file';
 
     public function __construct()
@@ -18,6 +18,7 @@ class ImportTranslationRecords extends Command
     public function handle()
     {
         $filePath = $this->argument('file');
+        $locale = $this->argument('locale');
 
         if (!file_exists($filePath) || !is_readable($filePath)) {
             $this->error("File does not exist or is not readable.");
@@ -28,17 +29,17 @@ class ImportTranslationRecords extends Command
         $translations = [];
         foreach ($lines as $line) {
             if(!empty(trim($line))){
-                $parts = explode('=', $line);
+                $parts = explode('=', $line, 2);
                 if (count($parts) < 2) {
                     continue;
                 }
-                $record_tag = $parts[0];
+                $record_tag = trim($parts[0]);
                 $record_value = $parts[1];
             }
             $translations[] = [
-                'locale' => 'es_mx',
-                'tag' => trim($record_tag),
-                'value' => trim($record_value),
+                'locale' => $locale,
+                'tag' => $record_tag,
+                'value' => $record_value,
                 'created_at' => now(),
                 'updated_at' => now()
             ];

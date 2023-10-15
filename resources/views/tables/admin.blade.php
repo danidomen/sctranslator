@@ -1,8 +1,34 @@
 @extends('layouts.app')
 
 @section('content')
-    @include('toolbox', ['locale' => $locale, 'hash' => $hash])
-    <h1>Translated Records - {{$locale}}</h1>
+    @include('toolbox', ['locale' => $locale, 'hash' => $hash, 'token_admin' => $token_admin])
+    <div class="h1 d-flex align-items-center my-3">
+        <div class="d-inline-block me-3">
+            <span class="title-flag flag" style="--bg-flag:url(/images/{{$locale}}.svg)"></span>
+        </div>
+        - Catalog: {{$catalog_name}}
+    </div>
+    <div class="h3">Filters</div>
+    <div class="d-flex gap-3 mb-2">
+        <div class="form-check">
+            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-empty">
+            <label class="form-check-label" for="show-empty">
+                Empty (Global)
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-pending">
+            <label class="form-check-label" for="show-pending">
+                Pending (Yours)
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-reviewed">
+            <label class="form-check-label" for="show-reviewed">
+                Reviewed
+            </label>
+        </div>
+    </div>
     @include('tables.search')
     <nav aria-label="Pagination">
         <ul class="pagination flex-wrap">       
@@ -37,6 +63,10 @@
         executeQuery(); 
     });
 
+    $(document).on('click', '.filter-checkbox', function(e) {
+        executeQuery();
+    });
+
     
 
     $(document).on('blur','.translate-input', function(){
@@ -47,7 +77,7 @@
                 value : $input.val(),
                 hash : '{{ $hash }}',
                 token_admin : '{{ $token_admin }}',
-                locale : '{{ $locale }}'
+                locale : '{{ $locale }}',
             },'json')
             .done(function(data){
                 if (data.status == 'success') {
@@ -76,7 +106,12 @@
             token_admin: '{{ $token_admin }}',
             locale : '{{ $locale }}',
             search : $('#search').val(),
-            page
+            page,
+            filters: {
+                    'empty' : $('#show-empty').is(':checked'),
+                    'pending' : $('#show-pending').is(':checked'),
+                    'reviewed' : $('#show-reviewed').is(':checked'),
+            }
         }
         , function(result) {
             if (result.status == 'success'){

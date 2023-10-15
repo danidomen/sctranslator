@@ -129,6 +129,10 @@ table, .table{
     height: 150px;
 }
 
+.flags a{
+    text-decoration: none;
+}
+
 .flag{
     border-radius: 100%;
     background-color: #101824;
@@ -144,6 +148,15 @@ table, .table{
     text-shadow: 2px 1px 5px rgba(0,0,0,1);
     color: #fff;
     cursor: pointer;
+}
+
+.flag.title-flag{
+    width: 40px;
+    height: 40px;
+}
+
+a .flag:hover:not(.disabled){
+    border:2px solid #101824;
 }
 
 .flag.disabled{

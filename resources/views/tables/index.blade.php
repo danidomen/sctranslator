@@ -2,7 +2,12 @@
 
 @section('content')
     @include('toolbox', ['locale' => $locale, 'hash' => $hash])
-    <h1>Translated Records - {{$locale}}</h1>
+    <div class="h1 d-flex align-items-center my-3">
+        <div class="d-inline-block me-3">
+            <span class="title-flag flag" style="--bg-flag:url(/images/{{$locale}}.svg)"></span>
+        </div>
+        - Catalog: {{$catalog_name}}
+    </div>
     @include('tables.search')
     <nav aria-label="Pagination">
         <ul class="pagination flex-wrap">

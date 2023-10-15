@@ -19,6 +19,7 @@ Route::post('/query-data', [IndexController::class, 'queryData'])->middleware('a
 Route::post('/set-data', [IndexController::class, 'setData'])->middleware('ajax.only');
 Route::post('/create-account', [IndexController::class, 'createAccount'])->middleware('ajax.only');
 Route::get('/download', [IndexController::class, 'download'])->name('download');
+Route::post('/upload', [IndexController::class, 'upload'])->middleware('ajax.only')->name('upload');
 Route::get('/edit/{locale}/{hash}/{token_admin?}', [IndexController::class, 'edit']);
 
 
