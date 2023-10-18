@@ -11,21 +11,33 @@
     <div class="h3">Filters</div>
     <div class="d-flex gap-3 mb-2">
         <div class="form-check">
-            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-empty">
+            <input class="form-check-input filter-checkbox" type="radio" name="filter" id="show-all" value="all" checked>
+            <label class="form-check-label" for="show-all">
+                All
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input filter-checkbox" type="radio" name="filter" id="show-empty" value="empty">
             <label class="form-check-label" for="show-empty">
                 Empty (Global)
             </label>
         </div>
         <div class="form-check">
-            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-pending">
+            <input class="form-check-input filter-checkbox" type="radio" name="filter" id="show-pending" value="pending">
             <label class="form-check-label" for="show-pending">
                 Pending (Yours)
             </label>
         </div>
         <div class="form-check">
-            <input class="form-check-input filter-checkbox" type="checkbox" value="" id="show-reviewed">
+            <input class="form-check-input filter-checkbox" type="radio" name="filter" id="show-reviewed" value="reviewed">
             <label class="form-check-label" for="show-reviewed">
                 Reviewed
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="" id="download-filtered">
+            <label class="form-check-label" for="download-filtered">
+                Download only filtered
             </label>
         </div>
     </div>
@@ -60,12 +72,19 @@
     $(document).on('submit', '#search-form', function(e) {
         e.stopPropagation();
         e.preventDefault();
+        changeDownloadLink();
         executeQuery(); 
     });
 
     $(document).on('click', '.filter-checkbox', function(e) {
+        changeDownloadLink();
         executeQuery();
+        
     });
+
+    $(document).on('click', '#download-filtered', function(e) {
+        changeDownloadLink();
+    })
 
     
 
@@ -134,6 +153,14 @@
                 console.error(result);
             }
         },'json');
+    }
+
+    function changeDownloadLink(){
+        var download_url = $('#base_download_url').val();
+        if ($('#download-filtered').is(':checked')) {
+            download_url += `&filters[]=${$('input[name="filter"]:checked').val()}&search=${$('#search').val()}`;
+        } 
+        $('#download_file').attr('href', download_url);
     }
 </script>
 @endsection

@@ -21,17 +21,34 @@ class IndexController extends Controller
         $hash = '';
         $url = 'global';
         $data = json_decode($request->cookie('translationAccount'), true);
-        $title = 'Global Translations';
+        $title = __('global.global_translations');
         if ($data) {
             $token = $data['token_admin'];
             $hash = $data['hash'];
             $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
             if ($account) {
                 $title = 'Translations: '.$account->account_name;
+                $url = $hash.'/'.$token;
+            } else {
+                $token = false;
+                $hash = 'global';
             }
-            $url = $hash.'/'.$token;
         }
-        return view('welcome', ['hash' => $hash, 'token_admin' => $token, 'url' => $url, 'title' => $title]);
+
+        $last7Days = now()->subDays(7)->toDateString();
+        $customDate = '2023-10-17';
+
+        $records = TranslationRecord::select(DB::raw('COUNT(*) as no_records'), 'locale')
+            ->where('updated_at', '>=', $last7Days)
+            ->where('updated_at', '>', $customDate)
+            ->groupBy('locale')
+            ->orderBy(DB::raw('COUNT(*)'), 'DESC')
+            ->get();
+
+        //$query = vsprintf(str_replace(array('?'), array('\'%s\''), $records->toSql()), $records->getBindings());
+        //dump($query);
+
+        return view('welcome', ['hash' => $hash, 'token_admin' => $token, 'url' => $url, 'title' => $title, 'last_global_updated' => $records]);
     }
 
     public function edit($locale, $hash, $token_admin = null){
@@ -50,7 +67,12 @@ class IndexController extends Controller
                 $catalog_name = $account->account_name;
                 if ($token_admin && $token_admin == $account->admin_token) {
                     $is_admin = true;
+                }else{
+                    $token_admin = false;
                 }
+            }else{
+                $hash = 'global';
+                $token_admin = false;
             }
         }
         if ($is_admin && $account) {
@@ -77,74 +99,8 @@ class IndexController extends Controller
             'message' => 'undefined'
         ];
 
-        $filters = $request->input('filters');
-        $locale = $request->input('locale');
-        if (!$locale || !in_array($locale, $this->validLocales())) {
-            $locale = 'en';
-        }
-        $searchText = $request->input('search', '');
-
-        $id_account = 0; 
-        if ($hash = $request->input('hash')) {
-            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
-            if ($account) {
-                $id_account = $account->id_account;
-            }
-        }
-        
-        $translatedRecords = TranslationRecord::select(
-            'translation_records.tag as original_tag',
-            'translation_records.value as original_value',
-            DB::raw('COALESCE(rl.value, "") as local_value'),
-            DB::raw('COALESCE(ar.value, "") as account_value'),
-        )
-        ->leftJoin('translation_records as rl', function ($join) use ($locale) {
-            $join->on('translation_records.tag', '=', 'rl.tag')
-                 ->where('rl.locale', '=', $locale);
-        })
-        ->leftJoin('translation_account_records as ar', function ($join) use ($locale, $id_account) {
-            $join->on('translation_records.tag', '=', 'ar.tag')
-                 ->where('ar.locale', '=', $locale)
-                 ->where('ar.id_account', '=', $id_account);
-        })
-        ->where('translation_records.locale', '=', 'en');
-
-        if ($searchText) {
-            $translatedRecords->where(function($query) use ($searchText) {
-                $query->where('translation_records.tag', 'LIKE', '%' . $searchText . '%')
-                    ->orWhere('translation_records.value', 'LIKE', '%' . $searchText . '%')
-                    ->orWhere('rl.value', 'LIKE', '%' . $searchText . '%')
-                    ->orWhere(DB::raw('COALESCE(ar.value, "")'), 'LIKE', '%' . $searchText . '%');
-            });
-        }
-        if ($filters) {
-            foreach ($filters as $filter => $val){
-                if ($val == 'true' && in_array($filter, $this->validFilters())) {
-                    if ($filter == 'reviewed') {
-                        $translatedRecords->where('ar.value', '!=', '');
-                    }
-                    if ($filter == 'pending') {
-                        $translatedRecords->where(function ($query) {
-                            $query->where('ar.value', '=', '')
-                                  ->orWhereNull('ar.value');
-                        });
-                    }
-                    if ($filter == 'empty') {
-                        $translatedRecords->where(function($query) {
-                            $query->where(function($q1) {
-                                $q1->where('rl.value', '=', '')
-                                   ->orWhereNull('rl.value');
-                            })
-                            ->where(function($q2) {
-                                $q2->where('ar.value', '=!', '')
-                                    ->orWhereNull('ar.value');
-                            });
-                        });
-                    }
-                }
-            }
-        }
-        $query = vsprintf(str_replace(array('?'), array('\'%s\''), $translatedRecords->toSql()), $translatedRecords->getBindings());
+        $translatedRecords = $this->getTranslationsRecordsQuery($request);
+        //$query = vsprintf(str_replace(array('?'), array('\'%s\''), $translatedRecords->toSql()), $translatedRecords->getBindings());
         //dump($query);
         $translatedRecords = $translatedRecords->paginate((int)$request->input('per_page', 1000), ['*'], 'page', (int)$request->input('page', 1));
 
@@ -208,7 +164,7 @@ class IndexController extends Controller
                 } else {
                     $result = [
                         'status' => 'error',
-                        'message' => 'hash_required'
+                        'message' => __('errors.hash_required')
                     ];
                 }
             } else {
@@ -284,42 +240,19 @@ class IndexController extends Controller
     }
 
     public function download(Request $request) {
-        // Preparar el contenido del archivo
-
         $locale = $request->input('locale');
         if (!$locale || !in_array($locale, $this->validLocales())) {
             $locale = 'en';
         }
 
-        $id_account = 0; 
-        if ($hash = $request->input('hash')) {
-            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
-            if ($account) {
-                $id_account = $account->id_account;
-            }
-        }
+        $translatedRecords = $this->getTranslationsRecordsQuery($request);
 
-        $translatedRecords = TranslationRecord::select(
-            'translation_records.tag as original_tag',
-            'translation_records.value as original_value',
-            DB::raw('COALESCE(rl.value, "") as local_value'),
-            DB::raw('COALESCE(ar.value, "") as account_value'),
-        )
-        ->leftJoin('translation_records as rl', function ($join) use ($locale) {
-            $join->on('translation_records.tag', '=', 'rl.tag')
-                 ->where('rl.locale', '=', $locale);
-        })
-        ->leftJoin('translation_account_records as ar', function ($join) use ($locale, $id_account) {
-            $join->on('translation_records.tag', '=', 'ar.tag')
-                 ->where('ar.locale', '=', $locale)
-                 ->where('ar.id_account', '=', $id_account);
-        })
-        ->where('translation_records.locale', '=', 'en')->get();
+        $translatedRecords = $translatedRecords->get();
 
         $fileContent = '';
         foreach ($translatedRecords as $record) {
             $value = $record->account_value != '' ? $record->account_value : ($record->local_value != '' ? $record->local_value : $record->original_value);
-            $fileContent .= "{$record->original_tag}={$value}\r\n";
+            $fileContent .= "{$record->original_tag}={$value}\n";
         }
 
         // Añadir BOM para UTF-8
@@ -380,8 +313,10 @@ class IndexController extends Controller
     
                                     $chunks = array_chunk($lines, 1000);
                                     $date = now();
+                                    $processed = 0;
                                     foreach ($chunks as &$chunk) {
                                         $translations = [];
+                                        $tags = [];
                                         foreach ($chunk as $line) {
                                             if(!empty(trim($line))){
                                                 $parts = explode('=', $line, 2);
@@ -391,6 +326,7 @@ class IndexController extends Controller
                                                 $record_tag = trim($parts[0]);
                                                 $record_value = $parts[1];
                                             }
+                                            $tags[] = $record_tag;
                                             $translations[] = [
                                                 'id_account' => $id_account,
                                                 'locale' => $locale,
@@ -399,10 +335,21 @@ class IndexController extends Controller
                                                 'created_at' => $date,
                                                 'updated_at' => $date
                                             ];
+                                            $processed++;
                                         }
+
+                                        $existingValues = TranslationAccountRecord::where('id_account', $id_account)
+                                            ->where('locale', $locale)
+                                            ->whereIn('tag', $tags) 
+                                            ->pluck('value')
+                                            ->toArray();
+
+                                        $filteredTranslations = array_filter($translations, function ($newTranslation) use ($existingValues) {
+                                            return !in_array($newTranslation['value'], $existingValues);
+                                        });
                                        
                                         TranslationAccountRecord::upsert(
-                                            $translations,
+                                            $filteredTranslations,
                                             ['tag', 'locale', 'id_account'],
                                             ['value', 'updated_at']
                                         );
@@ -421,12 +368,12 @@ class IndexController extends Controller
     
                                     $total = $inserted - $deleted;
     
-                                    if ($total > 0) {
+                                    if ($processed > 0) {
                                         $result = [
                                             'status' => 'success',
                                             'message' => [
                                                 'count' => $total,
-                                                'processed' => count($translations),
+                                                'processed' => $processed,
                                                 'deleted' => $deleted,
                                                 'inserted' => $inserted
                                             ]
@@ -460,13 +407,13 @@ class IndexController extends Controller
                     } else {
                         $result = [
                             'status' => 'error',
-                            'message' => 'hash_required'
+                            'message' => 'account_not_found'
                         ];
                     }
                 } else {
                     $result = [
                         'status' => 'error',
-                        'message' => 'hash_required'
+                        'message' => __('errors.hash_required')
                     ];
                 
                 }
@@ -486,6 +433,78 @@ class IndexController extends Controller
         
 
         return response()->json($result);
+    }
+
+    private function getTranslationsRecordsQuery(Request $request) {
+        $filters = $request->input('filters');
+        $locale = $request->input('locale');
+        if (!$locale || !in_array($locale, $this->validLocales())) {
+            $locale = 'en';
+        }
+        $searchText = $request->input('search', '');
+
+        $id_account = 0; 
+        if ($hash = $request->input('hash')) {
+            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
+            if ($account) {
+                $id_account = $account->id_account;
+            }
+        }
+        
+        $translatedRecords = TranslationRecord::select(
+            'translation_records.tag as original_tag',
+            'translation_records.value as original_value',
+            DB::raw('COALESCE(rl.value, "") as local_value'),
+            DB::raw('COALESCE(ar.value, "") as account_value'),
+        )
+        ->leftJoin('translation_records as rl', function ($join) use ($locale) {
+            $join->on('translation_records.tag', '=', 'rl.tag')
+                 ->where('rl.locale', '=', $locale);
+        })
+        ->leftJoin('translation_account_records as ar', function ($join) use ($locale, $id_account) {
+            $join->on('translation_records.tag', '=', 'ar.tag')
+                 ->where('ar.locale', '=', $locale)
+                 ->where('ar.id_account', '=', $id_account);
+        })
+        ->where('translation_records.locale', '=', 'en');
+
+        if ($searchText) {
+            $translatedRecords->where(function($query) use ($searchText) {
+                $query->where('translation_records.tag', 'LIKE', '%' . $searchText . '%')
+                    ->orWhere('translation_records.value', 'LIKE', '%' . $searchText . '%')
+                    ->orWhere('rl.value', 'LIKE', '%' . $searchText . '%')
+                    ->orWhere(DB::raw('COALESCE(ar.value, "")'), 'LIKE', '%' . $searchText . '%');
+            });
+        }
+        if ($filters) {
+            foreach ($filters as $filter => $val){
+                if ($val == 'true' && in_array($filter, $this->validFilters())) {
+                    if ($filter == 'reviewed') {
+                        $translatedRecords->where('ar.value', '!=', '');
+                    }
+                    if ($filter == 'pending') {
+                        $translatedRecords->where(function ($query) {
+                            $query->where('ar.value', '=', '')
+                                  ->orWhereNull('ar.value');
+                        });
+                    }
+                    if ($filter == 'empty') {
+                        $translatedRecords->where(function($query) {
+                            $query->where(function($q1) {
+                                $q1->where('rl.value', '=', '')
+                                   ->orWhereNull('rl.value');
+                            })
+                            ->where(function($q2) {
+                                $q2->where('ar.value', '=!', '')
+                                    ->orWhereNull('ar.value');
+                            });
+                        });
+                    }
+                }
+            }
+        }
+
+        return $translatedRecords;
     }
 
     private function generateTranslationCookie($cookieValue) {

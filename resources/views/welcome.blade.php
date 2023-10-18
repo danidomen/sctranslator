@@ -49,7 +49,7 @@
             </a>
 
             <a href="{{route('homepage')}}/edit/br/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/br.svg)">
+            <div class="flag" style="--bg-flag: url(/images/br.svg)">
                 <div>Portuguese<br>(Brazil)</div>
             </div>
             </a>
@@ -79,7 +79,7 @@
             </a>
 
             <a href="{{route('homepage')}}/edit/cn_traditional/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/cn.svg)">
+            <div class="flag" style="--bg-flag: url(/images/cn.svg)">
                 <div>Chinese<br>(Traditional)</div>
             </div>
             </a>
@@ -122,17 +122,47 @@
         </div>
         @endif
         <div class="mt-5">
+            <div class="h2 text-center">Updated from the last 7 days (global translations)</div>
+            <div class="text-center flex-wrap alert alert-light">
+                <div class="mb-3">
+                    The data is based on the hourly updates from the repository (<a style="color:initial;" href="https://github.com/Dymerz/StarCitizen-Localization" target="_blank">https://github.com/Dymerz/StarCitizen-Localization</a>)
+                </div>
+                <div class="row">
+                        @foreach ($last_global_updated as $record)
+                            <div class="col-6 text-end"><strong>{{ $record->locale }}</strong></div>
+                            <div class="col-6 text-start"><span class="badge bg-primary">{{ $record->no_records }}</span></div>   
+                        @endforeach
+                </div>
+            </div>
+        </div>
+        <div class="mt-5">
             <div class="h2 text-center">How to</div>
-            <div class="d-flex gap-5 gap-5 justify-content-center flex-wrap alert alert-warning">
-                <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/930f0f7779ee47ca95855db84b145e4e">
-                    Download any language file (global or for custom translations accounts) & apply to the game
-                </a>
+            <div class="text-center flex-wrap alert alert-warning">
+                <div class="mb-3">
+                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/1c4d76e0ae7c4654af940189a7f32359">
+                        How to make your own translations
+                    </a>
+                </div>
+                <div>
+                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/930f0f7779ee47ca95855db84b145e4e">
+                        Download any language file (global or for custom translations accounts) & apply to the game
+                    </a>
+                </div>
             </div>
         </div>
         <div class="mt-5">
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2023-10-18
+                        <ul class="fs-7">
+                            <li>Added download file with filters or search (as admin)</li>
+                            <li>Upload process now only update the ones with values changed</li>
+                            <li>Global translations updated hourly from the ones from the Dymerz repo</li>
+                            <li>Added stats of update global translations to main page</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-10-15
                         <ul class="fs-7">
@@ -163,6 +193,8 @@
             <div class="h2 text-center">Thanks to</div>
             <div class="thanks-to alert alert-info">
                 <ul>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/Nxzzin">[NF] Nxzzin</a> for the global Portuguese translations</li>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/nekomiyanono">nekomiyanono</a> for the global Chinese Traditional translations</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/Dymerz">Dymerz</a> & <a target="_blank" href="https://robertsspaceindustries.com/citizens/IFA-ROBdk97">IFA-ROBdk97</a> for the global.ini translations GitHub repository</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/GattoMatto">Wolverine</a> & <a target="_blank" href="https://robertsspaceindustries.com/citizens/MrRevo">MrRevo</a> for the global Italian translations</li>
                 </ul>

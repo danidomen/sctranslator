@@ -5,11 +5,12 @@
         </a>
     </div>
     <div>
-        <a href="{{route('download')}}?locale={{$locale}}&hash={{$hash}}" target="_blank" title="Download INI">
+        <input type="hidden" name="base_download_url" id="base_download_url" value="{{route('download')}}?locale={{$locale}}&hash={{$hash}}">
+        <a href="{{route('download')}}?locale={{$locale}}&hash={{$hash}}" id="download_file" target="_blank" title="Download INI">
             <button class="btn btn-primary btn-lg"><i class="las la-file-download"></i> Download INI</button>
         </a>
     </div>
-    @if(isset($token_admin))
+    @if(isset($token_admin) && $token_admin)
     <div>
         <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#uploadModal">
             <i class="las la-file-upload"></i> Upload INI
@@ -22,7 +23,7 @@
     </div>
     @endif
 </div>
-@if(isset($token_admin))
+@if(isset($token_admin) && $token_admin)
 <div class="text-start">
         @include('upload-modal', ['locale' => $locale, 'hash' => $hash, 'token_admin' => $token_admin])
         @include('share-modal', ['locale' => $locale, 'hash' => $hash, 'token_admin' => $token_admin])
