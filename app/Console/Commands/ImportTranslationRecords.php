@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Console\Command;
 use App\Models\TranslationRecord;
+
 
 class ImportTranslationRecords extends Command
 {
@@ -23,6 +25,8 @@ class ImportTranslationRecords extends Command
         if (filter_var($filePath, FILTER_VALIDATE_URL) !== false) {
             // Es una URL válida, intenta obtener el contenido
             $content = @file_get_contents($filePath);
+            $content = str_replace("\xEF\xBB\xBF", '', $content);
+            $content = preg_replace('/\ufeff/', '', $content);
             
             if ($content === false) {
                 $this->error("Unable to retrieve content from the URL.");
@@ -39,9 +43,14 @@ class ImportTranslationRecords extends Command
             return;
         }
     
-        $chunks = array_chunk($lines, 1000);
+        $chunks = array_chunk($lines, 10000);
         $date = now();
+        $chunkCounter = 1;
         foreach ($chunks as &$chunk) {
+            /*if ($chunkCounter > 1) {
+                $chunkCounter++;       
+                continue;
+            }*/
             $translations = [];
             $tags = [];
             foreach ($chunk as $line) {
@@ -50,34 +59,58 @@ class ImportTranslationRecords extends Command
                     if (count($parts) < 2) {
                         continue;
                     }
-                    $record_tag = trim($parts[0]);
+                    $record_tag = \UConverter::transcode(trim($parts[0]), 'UTF-8', 'UTF-8');
                     $record_value = $parts[1];
+                    $tags[] = $record_tag;
+                    $translations[] = [
+                        'locale' => $locale,
+                        'tag' => $record_tag,
+                        'value' => \UConverter::transcode($record_value, 'UTF-8', 'UTF-8'),
+                        'created_at' => $date,
+                        'updated_at' => $date
+                    ];
                 }
-                $tags[] = $record_tag;
-                $translations[] = [
-                    'locale' => $locale,
-                    'tag' => $record_tag,
-                    'value' => $record_value,
-                    'created_at' => $date,
-                    'updated_at' => $date
-                ];
             }
 
             $existingValues = TranslationRecord::where('locale', $locale)
                 ->whereIn('tag', $tags) 
-                ->pluck('value')
-                ->toArray();
+                ->select('tag', 'locked','value')->get();
 
+            //$query = vsprintf(str_replace(array('?'), array('\'%s\''), $existingValues->toSql()), $existingValues->getBindings());
+            //dump($query);
+
+            $existingValues = $existingValues->map(function ($result) {
+                $cleanedTag = preg_replace('/\ufeff/', '', strtolower(str_replace("\xEF\xBB\xBF", '', $result->tag)));
+                return [
+                    'tag' => $cleanedTag,
+                    'locked' => $result->locked,
+                    'value' => $result->value,
+                ];
+            })->keyBy('tag')->toArray();
+            
             $filteredTranslations = array_filter($translations, function ($newTranslation) use ($existingValues) {
-                return !in_array($newTranslation['value'], $existingValues);
+                $translation_key = strtolower($newTranslation['tag']);
+                if (isset($existingValues[$translation_key])) {
+                    $existingValue = $existingValues[$translation_key];
+                    if (!$existingValue['locked']) {
+                        return $newTranslation['value'] != $existingValue['value'];
+                    }
+                }
+                return true;
             });
 
+            //$this->info('Going to process chunk '.$chunkCounter);
+            $chunkCounter++;
+
             // Realiza el upsert solo con los registros que han cambiado
-            TranslationRecord::upsert(
-                $filteredTranslations,
-                ['tag', 'locale'],
-                ['value', 'updated_at']
-            );
+            if (count($filteredTranslations)){
+                TranslationRecord::upsert(
+                    $filteredTranslations,
+                    ['tag', 'locale'],
+                    ['value', 'updated_at']
+                );
+            }
+            
 
             $chunk = [];
         }
@@ -85,8 +118,28 @@ class ImportTranslationRecords extends Command
         $inserted = TranslationRecord::where('updated_at', '=', $date)
         ->where('locale', '=', $locale)
         ->count();
+
+        if ($locale == 'en') {
+            DB::table('translation_records as r1')
+            ->join('translation_records as r2', 'r1.tag', '=', 'r2.tag')
+            ->where('r1.locale', '!=', 'en')
+            ->where('r2.locale', '=', 'en')
+            ->update(['r1.tag' => DB::raw('r2.tag')]);
+        }
         
         $this->info($inserted .' Translation records imported successfully for '.$locale.'!');
+    }
+
+    function contieneCaracteresEspeciales($cadena) {
+        // Define una expresión regular que coincide con caracteres no alfanuméricos
+        $patron = '/[^a-zA-Z0-9 ]+/';
+    
+        // Utiliza la función preg_match para buscar coincidencias en la cadena
+        if (preg_match($patron, $cadena)) {
+            return true; // La cadena contiene caracteres especiales
+        } else {
+            return false; // La cadena no contiene caracteres especiales
+        }
     }
 
 }

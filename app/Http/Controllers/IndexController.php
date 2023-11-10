@@ -38,24 +38,34 @@ class IndexController extends Controller
         $last7Days = now()->subDays(7)->toDateString();
         $customDate = '2023-10-17';
 
-        $records = TranslationRecord::select(DB::raw('COUNT(*) as no_records'), 'locale')
+        $records = TranslationRecord::select(DB::raw('COUNT(*) as no_records'), 'locale', DB::raw('MAX(updated_at) as last_update'))
             ->where('updated_at', '>=', $last7Days)
             ->where('updated_at', '>', $customDate)
             ->groupBy('locale')
-            ->orderBy(DB::raw('COUNT(*)'), 'DESC')
+            //->orderBy(DB::raw('COUNT(*)'), 'DESC')
+            ->orderBy('last_update', 'DESC')
             ->get();
 
         //$query = vsprintf(str_replace(array('?'), array('\'%s\''), $records->toSql()), $records->getBindings());
         //dump($query);
+        $viewData = [
+            'hash' => $hash, 
+            'token_admin' => $token, 
+            'url' => $url, 
+            'title' => $title, 
+            'last_global_updated' => $records,
+            'locales' => $this->translationLocales()
+        ];
 
-        return view('welcome', ['hash' => $hash, 'token_admin' => $token, 'url' => $url, 'title' => $title, 'last_global_updated' => $records]);
+        return view('welcome', $viewData);
     }
 
-    public function edit($locale, $hash, $token_admin = null){
+    public function edit(Request $request, $locale, $hash, $token_admin = null){
         $template = 'tables.index';
         $catalog_name = 'Global';
         $cookie = false;
         $is_admin = false;
+        $edit_global = false;
         
         if (!in_array($locale, $this->validLocales())) {
             $locale = 'en';
@@ -78,9 +88,15 @@ class IndexController extends Controller
         if ($is_admin && $account) {
             $template = 'tables.admin';
 
+            $admin = $request->input('admin');
+            if($admin && $admin == 'danidomen'){
+                $edit_global = true;
+            } 
+
             $cookieValue = json_encode([
                 'token_admin' => $account->admin_token,
-                'hash' => $account->translation_hash
+                'hash' => $account->translation_hash,
+                'edit_global' => $edit_global,
             ]);
             // Crear cookie
             $cookie = $this->generateTranslationCookie($cookieValue);
@@ -117,7 +133,7 @@ class IndexController extends Controller
             'status' => 'error',
             'message' => 'undefined'
         ];
-
+        $cookie = json_decode($request->cookie('translationAccount'), true);
         $id_account = 0;
         $locale = $request->input('locale');
         if ($tag = $request->input('tag')) {
@@ -129,7 +145,15 @@ class IndexController extends Controller
                         if ($admin_token = $request->input('token_admin')) {
                             if ($admin_token == $account->admin_token) {
                                 $id_account = $account->id_account;
-                                
+                                if($cookie && isset($cookie['edit_global']) && $cookie['edit_global']){
+                                    TranslationRecord::updateOrCreate([
+                                        'tag' => $tag,
+                                        'locale' => $locale,
+                                    ], [
+                                        'value' => $request->input('value'),
+                                        'locked' => true
+                                    ]);
+                                }
                                 $record = TranslationAccountRecord::updateOrCreate([
                                     'id_account' => $id_account,
                                     'tag' => $tag,
@@ -331,7 +355,7 @@ class IndexController extends Controller
                                                 'id_account' => $id_account,
                                                 'locale' => $locale,
                                                 'tag' => $record_tag,
-                                                'value' => $record_value,
+                                                'value' => \UConverter::transcode($record_value, 'UTF-8', 'UTF-8'),
                                                 'created_at' => $date,
                                                 'updated_at' => $date
                                             ];
@@ -436,6 +460,7 @@ class IndexController extends Controller
     }
 
     private function getTranslationsRecordsQuery(Request $request) {
+        $orderby = $request->input('orderby');
         $filters = $request->input('filters');
         $locale = $request->input('locale');
         if (!$locale || !in_array($locale, $this->validLocales())) {
@@ -454,8 +479,11 @@ class IndexController extends Controller
         $translatedRecords = TranslationRecord::select(
             'translation_records.tag as original_tag',
             'translation_records.value as original_value',
+            'translation_records.updated_at as original_updated',
             DB::raw('COALESCE(rl.value, "") as local_value'),
             DB::raw('COALESCE(ar.value, "") as account_value'),
+            DB::raw('COALESCE(rl.updated_at, "") as local_updated'),
+            DB::raw('COALESCE(ar.updated_at, "") as account_updated'),
         )
         ->leftJoin('translation_records as rl', function ($join) use ($locale) {
             $join->on('translation_records.tag', '=', 'rl.tag')
@@ -486,7 +514,7 @@ class IndexController extends Controller
                         $translatedRecords->where(function ($query) {
                             $query->where('ar.value', '=', '')
                                   ->orWhereNull('ar.value');
-                        });
+                        })->where('translation_records.value', '!=', '');
                     }
                     if ($filter == 'empty') {
                         $translatedRecords->where(function($query) {
@@ -495,14 +523,30 @@ class IndexController extends Controller
                                    ->orWhereNull('rl.value');
                             })
                             ->where(function($q2) {
-                                $q2->where('ar.value', '=!', '')
+                                $q2->where('ar.value', '!=', '')
                                     ->orWhereNull('ar.value');
                             });
-                        });
+                        })->where('translation_records.value', '!=', '');
                     }
                 }
             }
         }
+        if ($orderby) {
+            switch($orderby) {
+                case 'original': 
+                    $translatedRecords->orderBy('original_updated', 'DESC');
+                    break;
+                case 'local':
+                    $translatedRecords->orderBy('local_updated', 'DESC');
+                    break;
+                case 'account':
+                    $translatedRecords->orderBy('account_updated', 'DESC');
+                    break;
+                default:
+            }
+        }
+        //$query = vsprintf(str_replace(array('?'), array('\'%s\''), $translatedRecords->toSql()), $translatedRecords->getBindings());
+        //dump($query);
 
         return $translatedRecords;
     }
@@ -527,23 +571,132 @@ class IndexController extends Controller
         ];
     }
 
-    public function validLocales(){
+    private function translationLocales () {
         return [
-            'es',
-            'es_mx',
-            'en',
-            'cn_simplified',
-            'cn_traditional',
-            'de',
-            'fr',
-            'it',
-            'jp',
-            'pl',
-            'br',
-            'pt',
-            'kr',
-            'ru',
-            'nl'
+            'en' =>  [
+                'iso' => 'en',
+                'name' => 'English',
+                'icon' => 'en',
+                'country' => 'Game Original',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'de' =>  [
+                'iso' => 'de',
+                'name' => 'German',
+                'icon' => 'de',
+                'country' => 'Germany',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'pl' =>  [
+                'iso' => 'pl',
+                'name' => 'Polish',
+                'icon' => 'pl',
+                'country' => 'Poland',
+                'supported' => true,
+                'translated' => false,
+            ],
+            'fr' =>  [
+                'iso' => 'fr',
+                'name' => 'French',
+                'icon' => 'fr',
+                'country' => 'France',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'es' =>  [
+                'iso' => 'es',
+                'name' => 'Spanish',
+                'icon' => 'es',
+                'country' => 'Spain',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'es_mx' =>  [
+                'iso' => 'es_mx',
+                'name' => 'Spanish',
+                'icon' => 'es_mx',
+                'country' => 'Latin America',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'br' =>  [
+                'iso' => 'br',
+                'name' => 'Portuguese',
+                'icon' => 'br',
+                'country' => 'Brasil',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'it' =>  [
+                'iso' => 'it',
+                'name' => 'Italian',
+                'icon' => 'it',
+                'country' => 'Italy',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'kr' =>  [
+                'iso' => 'kr',
+                'name' => 'Korean',
+                'icon' => 'kr',
+                'country' => 'South Korea',
+                'supported' => true,
+                'translated' => false,
+            ],
+            'jp' =>  [
+                'iso' => 'jp',
+                'name' => 'Japanese',
+                'icon' => 'jp',
+                'country' => 'Japan',
+                'supported' => true,
+                'translated' => false,
+            ],
+            'cn_simplified' =>  [
+                'iso' => 'cn_simplified',
+                'name' => 'Chinese',
+                'icon' => 'cn',
+                'country' => 'Simplified',
+                'supported' => true,
+                'translated' => false,
+            ],
+            'cn_traditional' =>  [
+                'iso' => 'cn_traditional',
+                'name' => 'Chinese',
+                'icon' => 'cn',
+                'country' => 'Traditional',
+                'supported' => true,
+                'translated' => true,
+            ],
+            'ru' =>  [
+                'iso' => 'ru',
+                'name' => 'Russian',
+                'icon' => 'ru',
+                'country' => 'Russia',
+                'supported' => false,
+                'translated' => false,
+            ],
+            'nl' =>  [
+                'iso' => 'nl',
+                'name' => 'Dutch',
+                'icon' => 'nl',
+                'country' => 'Netherlands',
+                'supported' => false,
+                'translated' => false,
+            ],
+            'ee' =>  [
+                'iso' => 'ee',
+                'name' => 'Estonian',
+                'icon' => 'ee',
+                'country' => 'Estonia',
+                'supported' => false,
+                'translated' => false,
+            ],
         ];
+    }
+
+    public function validLocales(){
+        return array_keys($this->translationLocales());
     }
 }

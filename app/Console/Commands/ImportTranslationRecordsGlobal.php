@@ -18,12 +18,12 @@ class ImportTranslationRecordsGlobal extends Command
     {
         $global_locales = [
             [
-                'locale' => 'fr',
-                'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/french_(france)/global.ini'
-            ],
-            [
                 'locale' => 'en',
                 'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/english/global.ini'
+            ],
+            [
+                'locale' => 'fr',
+                'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/french_(france)/global.ini'
             ],
             [
                 'locale' => 'de',
@@ -37,10 +37,11 @@ class ImportTranslationRecordsGlobal extends Command
                 'locale' => 'br',
                 'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/portuguese_(brazil)/global.ini'
             ],
-            [
+            
+            /*[
                 'locale' => 'es',
                 'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/spanish_(spain)/global.ini'
-            ]
+            ]*/
 
         ];
 

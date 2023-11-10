@@ -3,104 +3,59 @@
 @section('content')
     <h1 class="text-center">Star Citizen Translation Tool</h1>
     <p class="text-center">
-        Latest english version: v3.20.0
+        Latest english version: v3.21.0
     </p>
+    <div class="container">
+        <div class="mb-5">
+            <div class="h2 text-center">How to</div>
+            <div class="text-center flex-wrap alert alert-warning">
+                <div class="mb-3">
+                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/1c4d76e0ae7c4654af940189a7f32359">
+                        How to make your own translations
+                    </a>
+                </div>
+                <div>
+                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/930f0f7779ee47ca95855db84b145e4e">
+                        Download any language file (global or for custom translations accounts) & apply to the game
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
     <h2 class="text-center">{{$title}}</h2>
     <div class="container">
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Supported by CIG (by v3.20.0b)
+                Supported officially by CIG (by v3.20.0b)
             </a>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
-            <a href="{{route('homepage')}}/edit/en/{{$url}}">
-                <div class="flag" style="--bg-flag: url(/images/en.svg)">
-                    <div>English</div>
-                </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/de/{{$url}}">
-            <div class="flag" style="--bg-flag: url(/images/de.svg)">
-                <div>German<br>(Germany)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/pl/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}"" style="--bg-flag: url(/images/pl.svg)">
-                <div>Polish<br>(Poland)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/fr/{{$url}}">
-            <div class="flag" style="--bg-flag: url(/images/fr.svg)">
-                <div>French<br>(France)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/es/{{$url}}">
-                <div class="flag" style="--bg-flag: url(/images/es.svg)">
-                    <div>Spanish<br>(Spain)</div>
-                </div>
-            </a>
-            <a href="{{route('homepage')}}/edit/es_mx/{{$url}}">
-                <div class="flag" style="--bg-flag: url(/images/es_mx.svg)">
-                    <div>Spanish<br>(Latin America)</div>
-                </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/br/{{$url}}">
-            <div class="flag" style="--bg-flag: url(/images/br.svg)">
-                <div>Portuguese<br>(Brazil)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/it/{{$url}}">
-            <div class="flag" style="--bg-flag: url(/images/it.svg)">
-                <div>Italian<br>(Italy)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/kr/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/kr.svg)">
-                <div>Korean<br>(South Korea)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/jp/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/jp.svg)">
-                <div>Japanese<br>(Japan)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/cn_simplified/{{$url}}">
-            <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/cn.svg)">
-                <div>Chinese<br>(Simplified)</div>
-            </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/cn_traditional/{{$url}}">
-            <div class="flag" style="--bg-flag: url(/images/cn.svg)">
-                <div>Chinese<br>(Traditional)</div>
-            </div>
-            </a>
+            @foreach ($locales as $locale)
+                @if ($locale['supported'])
+                <a href="{{route('homepage')}}/edit/{{$locale['iso']}}/{{$url}}">
+                    <div class="flag {{$token_admin != '' || $locale['translated'] ? '' : 'disabled'}}" style="--bg-flag: url(/images/{{$locale['icon']}}.svg)">
+                        <div>{{$locale['name']}}<br>({{$locale['country']}})</div>
+                    </div>
+                </a>
+                @endif
+            @endforeach
         </div>
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Unsupported in-game yet (by v3.20.0b)
+                Unsupported officially in-game yet (by v3.20.0b)
             </a>
+            <p>but you can use it over another lang</p>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
-            <a href="{{route('homepage')}}/edit/ru/{{$url}}">
-                <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/ru.svg)">
-                    <div>Russian<br>(Russia)</div>
-                </div>
-            </a>
-
-            <a href="{{route('homepage')}}/edit/nl/{{$url}}">
-                <div class="flag {{$token_admin != '' ? '' : 'disabled'}}" style="--bg-flag: url(/images/nl.svg)">
-                    <div>Dutch<br>(Netherlands)</div>
-                </div>
-            </a>
+            @foreach ($locales as $locale)
+                @if (!$locale['supported'])
+                <a href="{{route('homepage')}}/edit/{{$locale['iso']}}/{{$url}}">
+                    <div class="flag {{$token_admin != '' || $locale['translated'] ? '' : 'disabled'}}" style="--bg-flag: url(/images/{{$locale['icon']}}.svg)">
+                        <div>{{$locale['name']}}<br>({{$locale['country']}})</div>
+                    </div>
+                </a>
+                @endif
+            @endforeach
         </div>
     </div>
     <div class="container mt-5">
@@ -128,25 +83,14 @@
                     The data is based on the hourly updates from the repository (<a style="color:initial;" href="https://github.com/Dymerz/StarCitizen-Localization" target="_blank">https://github.com/Dymerz/StarCitizen-Localization</a>)
                 </div>
                 <div class="row">
+                        <div class="col-4"><strong>Language</strong></div>
+                        <div class="col-4"><strong>Total updated last 7 days</strong></div>
+                        <div class="col-4"><strong>Last change</strong></div>
                         @foreach ($last_global_updated as $record)
-                            <div class="col-6 text-end"><strong>{{ $record->locale }}</strong></div>
-                            <div class="col-6 text-start"><span class="badge bg-primary">{{ $record->no_records }}</span></div>   
+                            <div class="col-4"><strong><span class="title-flag flag m-auto mb-1" style="width: 28px; height: 28px; --bg-flag:url(/images/{{ $record->locale }}.svg)">{{ $record->locale }}</span></strong></div>
+                            <div class="col-4"><span class="badge bg-primary">{{ $record->no_records }}</span></div>
+                            <div class="col-4">{{ $record->last_update }}</div>   
                         @endforeach
-                </div>
-            </div>
-        </div>
-        <div class="mt-5">
-            <div class="h2 text-center">How to</div>
-            <div class="text-center flex-wrap alert alert-warning">
-                <div class="mb-3">
-                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/1c4d76e0ae7c4654af940189a7f32359">
-                        How to make your own translations
-                    </a>
-                </div>
-                <div>
-                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/930f0f7779ee47ca95855db84b145e4e">
-                        Download any language file (global or for custom translations accounts) & apply to the game
-                    </a>
                 </div>
             </div>
         </div>
@@ -154,6 +98,15 @@
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2023-11-04
+                        <ul class="fs-7">
+                            <li>Added order by dates (as admin)</li>
+                            <li>Skipped empty, null or blank values on "Empty" filter for the original English translation (as with this you can see the new ones terms added by CIG)</li>
+                            <li>Some refinements and adjustments on automatic global imports</li>
+                            <li>Added support for 'ee' locale</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-10-18
                         <ul class="fs-7">

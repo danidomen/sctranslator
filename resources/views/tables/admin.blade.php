@@ -9,7 +9,7 @@
         - Catalog: {{$catalog_name}}
     </div>
     <div class="h3">Filters</div>
-    <div class="d-flex gap-3 mb-2">
+    <div class="d-flex gap-3 mb-2 table p-2 align-items-center flex-wrap">
         <div class="form-check">
             <input class="form-check-input filter-checkbox" type="radio" name="filter" id="show-all" value="all" checked>
             <label class="form-check-label" for="show-all">
@@ -36,10 +36,19 @@
         </div>
         <div class="form-check">
             <input class="form-check-input" type="checkbox" value="" id="download-filtered">
-            <label class="form-check-label" for="download-filtered">
+            <label class="form-check-label badge bg-warning" for="download-filtered">
                 Download only filtered
             </label>
         </div>
+        <div class="form-check">
+            <select id="records-order-by" class="form-select" aria-label="Descendant order by">
+                <option selected>Descendant order by</option>
+                <option value="original">Original</option>
+                <option value="local">Local</option>
+                <option value="account">Yours</option>
+            </select>
+        </div>
+        
     </div>
     @include('tables.search')
     <nav aria-label="Pagination">
@@ -86,6 +95,10 @@
         changeDownloadLink();
     })
 
+    $(document).on('change', '#records-order-by', function(e){
+        executeQuery();
+    })
+
     
 
     $(document).on('blur','.translate-input', function(){
@@ -130,20 +143,24 @@
                     'empty' : $('#show-empty').is(':checked'),
                     'pending' : $('#show-pending').is(':checked'),
                     'reviewed' : $('#show-reviewed').is(':checked'),
-            }
+            },
+            orderby: $('#records-order-by').val(),
         }
         , function(result) {
             if (result.status == 'success'){
                 result.message.data.forEach(function(record) {
                     $('#records-list #records-list-body').append(`
                     <div class="row">
-                        <div class="col-12 col-md-3 original_tag">` + record.original_tag + `</div>
+                        <div class="col-12 col-md-3 original_tag">${record.original_tag}</div>
                         <div class="col-12 col-md-8">
-                                <div class="translation-bubble"><span class="flag" style="--bg-flag:url(/images/en.svg)"></span> <span class="text">` + record.original_value + `</span></div>
-                                <div class="translation-bubble"><span class="flag" style="--bg-flag:url(/images/{{ $locale }}.svg)"></span> <span class="text">` + record.local_value + `</span></div>
-                                <textarea data-tag="` + record.original_tag + `" name="textarea" class="form-control translate-input autoExpand" rows='1' data-min-rows='0'>` + record.account_value + `</textarea>
-                        <div>
-                        <div class="col-12 col-md-1">
+                                <div class="translation-bubble"><span class="flag" style="--bg-flag:url(/images/en.svg)"></span> <span class="text">${record.original_value}</span></div>
+                                <div class="translation-bubble"><span class="flag" style="--bg-flag:url(/images/{{ $locale }}.svg)"></span> <span class="text">${record.local_value}</span></div>
+                                <textarea data-tag="${record.original_tag}" name="textarea" class="form-control translate-input autoExpand" rows='1' data-min-rows='0'>${record.account_value}</textarea>
+                        </div>
+                        <div class="d-none d-md-block col-12 col-md-1">
+                            <span class="badge bg-primary">${record.original_updated}</span>
+                            <span class="badge bg-secondary">${record.local_updated}</span>
+                            <span class="badge bg-success">${record.account_updated}</span>
                         </div>
                     </div>
                     `);
@@ -158,7 +175,7 @@
     function changeDownloadLink(){
         var download_url = $('#base_download_url').val();
         if ($('#download-filtered').is(':checked')) {
-            download_url += `&filters[]=${$('input[name="filter"]:checked').val()}&search=${$('#search').val()}`;
+            download_url += `&filters[${$('input[name="filter"]:checked').val()}]=true&search=${$('#search').val()}`;
         } 
         $('#download_file').attr('href', download_url);
     }
