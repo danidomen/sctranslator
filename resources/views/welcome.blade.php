@@ -3,19 +3,19 @@
 @section('content')
     <h1 class="text-center">Star Citizen Translation Tool</h1>
     <p class="text-center">
-        Latest english version: v3.21.0
+        Latest english version: <span class="badge bg-primary">3.21.1 PTU.8885209</span>
     </p>
     <div class="container">
         <div class="mb-5">
             <div class="h2 text-center">How to</div>
             <div class="text-center flex-wrap alert alert-warning">
                 <div class="mb-3">
-                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/1c4d76e0ae7c4654af940189a7f32359">
+                    <a target="_blank" class="btn btn-primary" href="https://youtu.be/kuNCkzrs1v8">
                         How to make your own translations
                     </a>
                 </div>
                 <div>
-                    <a target="_blank" class="btn btn-primary" href="https://www.loom.com/share/930f0f7779ee47ca95855db84b145e4e">
+                    <a target="_blank" class="btn btn-primary" href="https://youtu.be/psdsTLBWII8">
                         Download any language file (global or for custom translations accounts) & apply to the game
                     </a>
                 </div>
@@ -26,7 +26,7 @@
     <div class="container">
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Supported officially by CIG (by v3.20.0b)
+                Supported officially by CIG
             </a>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
@@ -42,7 +42,7 @@
         </div>
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Unsupported officially in-game yet (by v3.20.0b)
+                Unsupported officially in-game yet
             </a>
             <p>but you can use it over another lang</p>
         </div>
@@ -72,6 +72,11 @@
                     <br><br>
                     Also if you want a locale to be added please be in touch with me and I have no problem to add it ^^
                 </p>
+                <div class="text-center">
+                    <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createAccountModal">
+                        Create Translation Account
+                    </button>
+                </div>
                 @include('account-modal')
             </div>
         </div>
@@ -87,7 +92,7 @@
                         <div class="col-4"><strong>Total updated last 7 days</strong></div>
                         <div class="col-4"><strong>Last change</strong></div>
                         @foreach ($last_global_updated as $record)
-                            <div class="col-4"><strong><span class="title-flag flag m-auto mb-1" style="width: 28px; height: 28px; --bg-flag:url(/images/{{ $record->locale }}.svg)">{{ $record->locale }}</span></strong></div>
+                            <div class="col-4"><strong><span class="title-flag flag m-auto mb-1" style="width: 28px; height: 28px; --bg-flag:url('/images/{{ $record->locale }}.svg')">{{ $record->locale }}</span></strong></div>
                             <div class="col-4"><span class="badge bg-primary">{{ $record->no_records }}</span></div>
                             <div class="col-4">{{ $record->last_update }}</div>   
                         @endforeach
@@ -98,6 +103,22 @@
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2023-11-15
+                        <ul class="fs-7">
+                            <li>Added direct access to Google Translate & DeepL (as admin) sending the english tranlation to there, so you can have helping hand from that</li>
+                            <li>Some other minor improvements & visual tweaks</li>
+                        </ul>
+                    </li>
+                    <li>
+                        2023-11-13
+                        <ul class="fs-7">
+                            <li>Added copycat to generate your own translation catalog based of another existing one that you are viewing. This is located onto the Share button (Public & Admin)</li>
+                            <li>Added "Modified" filter (as admin) to know what are the terms modified by CIG vs the locale</li>
+                            <li>Added "exclude" feature on search to help to identify the desired term</li>
+                            <li>Some other minor improvements</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-11-04
                         <ul class="fs-7">

@@ -13,7 +13,8 @@ $(document).on('submit', '#create-account', '', function (e) {
   e.preventDefault();
   e.stopPropagation();
   $.post('/create-account', {
-    name: $('#account-name').val()
+    name: $('#account-name').val(),
+    copycat: $('#copycat_hash').val()
   }, 'json').done(function (result) {
     if (result.status == 'success') {
       console.log(result);

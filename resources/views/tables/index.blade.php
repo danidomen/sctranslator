@@ -48,6 +48,7 @@
             hash: '{{ $hash }}',
             locale : '{{ $locale }}',
             search : $('#search').val(),
+            exclude: $('#exclude').val(),
             page
         }
         , function(result) {

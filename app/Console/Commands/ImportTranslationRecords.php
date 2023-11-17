@@ -26,7 +26,6 @@ class ImportTranslationRecords extends Command
             // Es una URL válida, intenta obtener el contenido
             $content = @file_get_contents($filePath);
             $content = str_replace("\xEF\xBB\xBF", '', $content);
-            $content = preg_replace('/\ufeff/', '', $content);
             
             if ($content === false) {
                 $this->error("Unable to retrieve content from the URL.");
@@ -80,7 +79,7 @@ class ImportTranslationRecords extends Command
             //dump($query);
 
             $existingValues = $existingValues->map(function ($result) {
-                $cleanedTag = preg_replace('/\ufeff/', '', strtolower(str_replace("\xEF\xBB\xBF", '', $result->tag)));
+                $cleanedTag = strtolower(str_replace("\xEF\xBB\xBF", '', $result->tag));
                 return [
                     'tag' => $cleanedTag,
                     'locked' => $result->locked,

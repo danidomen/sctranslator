@@ -1,8 +1,3 @@
-<div class="text-center">
-  <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createAccountModal">
-    Create Translation Account
-  </button>
-</div>
 <!-- Modal -->
 <div class="modal fade" id="createAccountModal" tabindex="-1" aria-labelledby="createAccountModalLabel" aria-hidden="true">
   <div class="modal-dialog">
@@ -29,7 +24,7 @@
   </div>
 </div>
 
-<div class="modal fade" id="dataAccountModal" tabindex="-1" aria-labelledby="dataAccountModalLabel" aria-hidden="true">
+<div class="modal fade" id="dataAccountModal" tabindex="-1" aria-labelledby="dataAccountModalLabel" aria-hidden="true" style="--bs-modal-width:1024px">
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">

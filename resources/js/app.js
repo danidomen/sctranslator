@@ -5,6 +5,7 @@ $(document).on('submit', '#create-account', '', function(e){
     e.stopPropagation();
     $.post('/create-account', {
         name: $('#account-name').val(),
+        copycat: $('#copycat_hash').val()
     },'json').done(function(result){
         if (result.status == 'success') {
             console.log(result);
@@ -22,7 +23,6 @@ $(document).on('submit', '#create-account', '', function(e){
     }).fail(function(result){
         console.error(result);
     });
-   
     return false;
 });
 

@@ -33,6 +33,20 @@ class IndexController extends Controller
                 $token = false;
                 $hash = 'global';
             }
+        } else {
+            $ip = $request->ip();
+            $account = TranslationAccount::where('ips', 'LIKE', "%$ip%")->first();
+            if ($account) {
+                $token = $account->admin_token;
+                $hash = $account->translation_hash;
+                $title = 'Translations: '.$account->account_name;
+                $url = $hash.'/'.$token;
+                $cookieValue = json_encode([
+                    'token_admin' => $token,
+                    'hash' => $hash
+                ]);
+                $this->generateTranslationCookie($cookieValue);
+            }
         }
 
         $last7Days = now()->subDays(7)->toDateString();
@@ -237,7 +251,18 @@ class IndexController extends Controller
                     ]);
                     // Crear cookie
                     $cookie = $this->generateTranslationCookie($cookieValue);
-                
+                    if ($copycat = $request->input('copycat')) {
+                        $account_copy = TranslationAccount::where('translation_hash', '=', $copycat)
+                                                    ->first();
+                        if ($account_copy) {
+                            DB::statement(sprintf("
+                                INSERT INTO translation_account_records (id_account, locale, tag, value, created_at, updated_at)
+                                SELECT %d, locale, tag, value, created_at, updated_at
+                                FROM translation_account_records
+                                WHERE id_account = %d  
+                            ",(int) $account->id, (int) $account_copy->id));
+                        }                         
+                    }
                 }else{
                     $result = [
                         'status' => 'error',
@@ -463,10 +488,12 @@ class IndexController extends Controller
         $orderby = $request->input('orderby');
         $filters = $request->input('filters');
         $locale = $request->input('locale');
+        $searchText = $request->input('search', '');
+        $excludeText = $request->input('exclude', '');
+
         if (!$locale || !in_array($locale, $this->validLocales())) {
             $locale = 'en';
         }
-        $searchText = $request->input('search', '');
 
         $id_account = 0; 
         if ($hash = $request->input('hash')) {
@@ -477,9 +504,12 @@ class IndexController extends Controller
         }
         
         $translatedRecords = TranslationRecord::select(
+            'translation_records.id_record as id_ori',
             'translation_records.tag as original_tag',
             'translation_records.value as original_value',
             'translation_records.updated_at as original_updated',
+            DB::raw('COALESCE(rl.id_record, "") as id_loc'),
+            DB::raw('COALESCE(ar.id_account_record, "") as id_acc'),
             DB::raw('COALESCE(rl.value, "") as local_value'),
             DB::raw('COALESCE(ar.value, "") as account_value'),
             DB::raw('COALESCE(rl.updated_at, "") as local_updated'),
@@ -496,13 +526,19 @@ class IndexController extends Controller
         })
         ->where('translation_records.locale', '=', 'en');
 
-        if ($searchText) {
+        if (!empty($searchText)) {
             $translatedRecords->where(function($query) use ($searchText) {
                 $query->where('translation_records.tag', 'LIKE', '%' . $searchText . '%')
                     ->orWhere('translation_records.value', 'LIKE', '%' . $searchText . '%')
                     ->orWhere('rl.value', 'LIKE', '%' . $searchText . '%')
                     ->orWhere(DB::raw('COALESCE(ar.value, "")'), 'LIKE', '%' . $searchText . '%');
             });
+        }
+        if (!empty($excludeText)) {
+            $translatedRecords->where('translation_records.tag', 'NOT LIKE', '%' . $excludeText . '%')
+                ->where('translation_records.value', 'NOT LIKE', '%' . $excludeText . '%')
+                ->where(DB::raw('COALESCE(rl.value, "")'), 'NOT LIKE', '%' . $excludeText . '%')
+                ->where(DB::raw('COALESCE(ar.value, "")'), 'NOT LIKE', '%' . $excludeText . '%');
         }
         if ($filters) {
             foreach ($filters as $filter => $val){
@@ -527,6 +563,16 @@ class IndexController extends Controller
                                     ->orWhereNull('ar.value');
                             });
                         })->where('translation_records.value', '!=', '');
+                    }
+                    if ($filter == 'modified') {
+                        /*$latestUpdatedAt = TranslationRecord::where('locale', 'en')
+                        ->max('updated_at');
+                        $translatedRecords->where('rl.value', '!=', '')
+                        ->where('rl.updated_at','<=',$latestUpdatedAt)
+                        ->where('translation_records.updated_at','>=',$latestUpdatedAt);*/
+                        $translatedRecords->where('rl.value', '!=', '')
+                        ->where('rl.updated_at','<',DB::raw('translation_records.updated_at'));
+
                     }
                 }
             }
@@ -565,6 +611,7 @@ class IndexController extends Controller
 
     private function validFilters(){
         return [
+            'modified',
             'empty',
             'pending',
             'reviewed',
@@ -690,6 +737,14 @@ class IndexController extends Controller
                 'name' => 'Estonian',
                 'icon' => 'ee',
                 'country' => 'Estonia',
+                'supported' => false,
+                'translated' => false,
+            ],
+            'es_ca' =>  [
+                'iso' => 'es_ca',
+                'name' => 'Catalan',
+                'icon' => 'es_ca',
+                'country' => 'Spain',
                 'supported' => false,
                 'translated' => false,
             ],
