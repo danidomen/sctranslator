@@ -44,6 +44,8 @@ class TranslateRecordsGoogle extends Command
         })
         ->get();
 
+        //dump($missingTranslations->count());
+        //exit();
         $missingTranslationsChunks = $missingTranslations->chunk(20);
         foreach ($missingTranslationsChunks as $missingTranslationsChunk) {
 

@@ -3,7 +3,7 @@
 @section('content')
     <h1 class="text-center">Star Citizen Translation Tool</h1>
     <p class="text-center">
-        Latest english version: <span class="badge bg-primary">3.21.1 PTU.8885209</span>
+        Latest english version: <span class="badge bg-primary">3.21.1 PTU.8892745</span>
     </p>
     <div class="container">
         <div class="mb-5">
@@ -68,7 +68,7 @@
                     <br><br>
                     If any language have a global translation (<a style="color:initial;" href="https://github.com/Dymerz/StarCitizen-Localization" target="_blank">https://github.com/Dymerz/StarCitizen-Localization</a>) the translation appear on the corresponding language as a starting point.
                     <br><br>
-                    Once you are confident with your translations, you can ask me to mix with the global ones (<a style="color:initial;" href="https://robertsspaceindustries.com/spectrum/messages/member/12280">in Spectrum as danidomen</a>)
+                    Once you are confident with your translations, you can ask me to mix with the global ones (<a style="color:initial;" target="_blank" href="https://robertsspaceindustries.com/spectrum/messages/member/12280">in Spectrum as danidomen</a>)
                     <br><br>
                     Also if you want a locale to be added please be in touch with me and I have no problem to add it ^^
                 </p>
@@ -100,9 +100,39 @@
             </div>
         </div>
         <div class="mt-5">
+            <div class="h2 text-center">Last 10 user translations updated</div>
+            <div class="text-center flex-wrap alert alert-light">
+                <div class="mb-3">
+                    If you want some account name change or hide from here please let me know. You can contact with me <a style="color:initial;" target="_blank" href="https://robertsspaceindustries.com/spectrum/messages/member/12280">in Spectrum as danidomen</a>
+                </div>
+                <div class="row">
+                        <div class="col-6 col-md-3"><strong>Language</strong></div>
+                        <div class="col-6 col-md-3"><strong>Account</strong></div>
+                        <div class="col-6 col-md-3"><strong>Reviewed records</strong></div>
+                        <div class="col-6 col-md-3"><strong>Last change</strong></div>
+                        @foreach ($last_ten as $record)
+                            <div class="col-6 col-md-3"><strong><span class="title-flag flag m-auto mb-1" style="width: 28px; height: 28px; --bg-flag:url('/images/{{ $record->locale }}.svg')">{{ $record->locale }}</span></strong></div>
+                            <div class="col-6 col-md-3"><a href="{{route('homepage')}}/edit/{{$record->locale}}/{{$record->translation_hash}}">{{ $record->account_name }}</a></div>
+                            <div class="col-6 col-md-3"><span class="badge bg-primary">{{ $record->no_records }}</span></div>
+                            <div class="col-6 col-md-3">{{ $record->last_update }}</div>   
+                        @endforeach
+                </div>
+                <div class="">
+                    <a href="{{route('homepage')}}/public-catalogs" class="btn btn-primary btn-lg mt-3">View all public account catalogs</a>
+                </div>
+            </div>
+        </div>
+        <div class="mt-5">
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2023-11-21
+                        <ul class="fs-7">
+                            <li>You can now search or exclude using a specific part of a tag and/or value. Example: <i>tag:ui_weapons value:heal</i></li>
+                            <li>Added public catalog list (top ten on homepage and particular page)</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-11-15
                         <ul class="fs-7">

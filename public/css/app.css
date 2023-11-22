@@ -181,5 +181,9 @@ a .flag:hover:not(.disabled){
     font-size: 0.8rem;
 }
 
+#search-example{
+    cursor: pointer;
+}
+
 
 

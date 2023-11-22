@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('title', 'ADMIN: Catalog '.$catalog_name.' - '.$locale)
+
 @section('content')
     @include('toolbox', ['locale' => $locale, 'hash' => $hash, 'token_admin' => $token_admin])
     <div class="h1 d-flex align-items-center my-3">
@@ -137,7 +139,7 @@
     $(document).on('blur','.translate-input', function(){
         const $input = $(this);
         if ($input.val().length > 0) {
-            $.post('/set-data', {
+            $.post('/api/set-data', {
                 tag : $input.data('tag'),
                 value : $input.val(),
                 hash : '{{ $hash }}',
@@ -166,7 +168,7 @@
         $('#records-list #records-list-body').html('');
         $('.pagination').html('');
 
-        $.post('/query-data', {
+        $.post('/api/query-data', {
             hash: '{{ $hash }}',
             token_admin: '{{ $token_admin }}',
             locale : '{{ $locale }}',

@@ -12,7 +12,7 @@
 $(document).on('submit', '#create-account', '', function (e) {
   e.preventDefault();
   e.stopPropagation();
-  $.post('/create-account', {
+  $.post('/api/create-account', {
     name: $('#account-name').val(),
     copycat: $('#copycat_hash').val()
   }, 'json').done(function (result) {
@@ -43,6 +43,10 @@ $(document).on('focus', '.translate-input', function () {
 $(document).on('click', '.translation-bubble', function () {
   $(this).parent().find('textarea').val($(this).find('.text').text());
   $(this).parent().find('textarea').focus();
+});
+$(document).on('click', '#search-example', function () {
+  $('#search').val($(this).text()).change();
+  $('#search-form').submit();
 });
 window.getScrollHeight = function (elm) {
   var savedValue = elm.value;

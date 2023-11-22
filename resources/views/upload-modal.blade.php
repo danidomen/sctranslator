@@ -51,7 +51,7 @@ function uploadFile() {
     $('#upload_loading').removeClass('d-none');
     $('#uploadForm').addClass('d-none');
     $.ajax({
-        url: '/upload',
+        url: '/api/upload',
         type: 'POST',
         data: formData,
         processData: false, // Importante: no procesar los datos del formulario

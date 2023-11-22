@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('title', 'Catalog '.$catalog_name.' - '.$locale)
+
 @section('content')
     @include('toolbox', ['locale' => $locale, 'hash' => $hash])
     <div class="h1 d-flex align-items-center my-3">
@@ -44,7 +46,7 @@
     function executeQuery(page = 1){
         $('#records-list #records-list-body').html('');
         $('.pagination').html('');
-        $.post('/query-data', {
+        $.post('/api/query-data', {
             hash: '{{ $hash }}',
             locale : '{{ $locale }}',
             search : $('#search').val(),

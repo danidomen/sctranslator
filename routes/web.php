@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\APIController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\IndexController;
 
@@ -15,11 +16,15 @@ use App\Http\Controllers\IndexController;
 */
 
 Route::get('/', [IndexController::class, 'index'])->name('homepage');
-Route::post('/query-data', [IndexController::class, 'queryData'])->middleware('ajax.only');
-Route::post('/set-data', [IndexController::class, 'setData'])->middleware('ajax.only');
-Route::post('/create-account', [IndexController::class, 'createAccount'])->middleware('ajax.only');
+
+Route::post('/api/query-data', [APIController::class, 'queryData'])->middleware('ajax.only');
+Route::post('/api/set-data', [APIController::class, 'setData'])->middleware('ajax.only');
+Route::post('/api/create-account', [APIController::class, 'createAccount'])->middleware('ajax.only');
+Route::post('/api/upload', [APIController::class, 'upload'])->middleware('ajax.only')->name('upload');
+
+Route::get('/sitemap.xml', [IndexController::class, 'sitemap'])->name('sitemap');
+Route::get('/public-catalogs', [IndexController::class, 'publicCatalogs']);
 Route::get('/download', [IndexController::class, 'download'])->name('download');
-Route::post('/upload', [IndexController::class, 'upload'])->middleware('ajax.only')->name('upload');
 Route::get('/edit/{locale}/{hash}/{token_admin?}', [IndexController::class, 'edit']);
 
 
