@@ -2,13 +2,17 @@
 
 @section('title', 'Catalog '.$catalog_name.' - '.$locale)
 
+@section('head')
+<link rel="canonical" href="/edit/{{$locale}}/{{$hash}}" />
+@endsection
+
 @section('content')
     @include('toolbox', ['locale' => $locale, 'hash' => $hash])
     <div class="h1 d-flex align-items-center my-3">
         <div class="d-inline-block me-3">
             <span class="title-flag flag" style="--bg-flag:url(/images/{{$locale}}.svg)"></span>
         </div>
-        - Catalog: {{$catalog_name}}
+        - <h1 class="mb-0 ms-2">Catalog: {{$catalog_name}} - {{$locale}}</h1>
     </div>
     @include('tables.search')
     <nav aria-label="Pagination">
