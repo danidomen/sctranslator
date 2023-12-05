@@ -103,7 +103,7 @@ class GeneralHelper
                 'icon' => 'cn',
                 'country' => 'Simplified',
                 'supported' => true,
-                'translated' => false,
+                'translated' => true,
             ],
             'cn_traditional' =>  [
                 'iso' => 'cn_traditional',

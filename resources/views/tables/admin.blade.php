@@ -185,28 +185,41 @@
         }
         , function(result) {
             if (result.status == 'success'){
-                result.message.data.forEach(function(record) {
+                if (result.message.data.length == 0) {
                     $('#records-list #records-list-body').append(`
                     <div class="row">
-                        <div class="col-12 col-md-3 original_tag" r-original="${record.id_ori}" r-local="${record.id_loc}" r-account="${record.id_acc}">${record.original_tag}</div>
-                        <div class="col-12 col-md-7">
-                                <div class="translation-bubble ori-trs"><span class="flag" style="--bg-flag:url(/images/en.svg)"></span> <span class="text">${record.original_value}</span></div>
-                                <div class="translation-bubble loc-trs"><span class="flag" style="--bg-flag:url(/images/{{ $locale }}.svg)"></span> <span class="text">${record.local_value}</span></div>
-                                <textarea data-tag="${record.original_tag}" name="textarea" class="form-control translate-input autoExpand" rows='1' data-min-rows='0'>${record.account_value}</textarea>
-                        </div>
-                        <div class="d-none d-xl-block col-12 col-md-1 record-dates">
-                            <span class="badge bg-primary">${record.original_updated}</span>
-                            <span class="badge bg-secondary">${record.local_updated}</span>
-                            <span class="badge bg-success">${record.account_updated}</span>
-                        </div>
-                        <div class="d-none d-md-block col-12 col-md-1">
-                            <button class="trl-srv btn btn-primary btn-sm d-flex align-items-center mb-2 p-0 px-1" data-type="google"><i class="fs-4 las la-language"></i> Google</button>
-                            <button class="trl-srv btn btn-primary btn-sm d-flex align-items-center mb-2 p-0 px-1" data-type="deepl"><i class="fs-4 las la-language"></i> DeepL</button>
-                            <button class="txt-uplower btn btn-primary btn-sm d-flex align-items-center p-0 px-1" data-actual="lower"><i class="fs-4 las la-text-height"></i>ransform</button>
+                        <div class="col-12">
+                            <div class="alert alert-warning" role="alert">
+                                No records found
+                            </div>
                         </div>
                     </div>
                     `);
-                });
+                } else {
+                    result.message.data.forEach(function(record) {
+                        $('#records-list #records-list-body').append(`
+                        <div class="row">
+                            <div class="col-12 col-md-3 original_tag" r-original="${record.id_ori}" r-local="${record.id_loc}" r-account="${record.id_acc}">${record.original_tag}</div>
+                            <div class="col-12 col-md-7">
+                                    <div class="translation-bubble ori-trs"><span class="flag" style="--bg-flag:url(/images/en.svg)"></span> <span class="text">${record.original_value}</span></div>
+                                    <div class="translation-bubble loc-trs"><span class="flag" style="--bg-flag:url(/images/{{ $locale }}.svg)"></span> <span class="text">${record.local_value}</span></div>
+                                    <textarea data-tag="${record.original_tag}" name="textarea" class="form-control translate-input autoExpand" rows='1' data-min-rows='0'>${record.account_value}</textarea>
+                            </div>
+                            <div class="d-none d-xl-block col-12 col-md-1 record-dates">
+                                <span class="badge bg-primary">${record.original_updated}</span>
+                                <span class="badge bg-secondary">${record.local_updated}</span>
+                                <span class="badge bg-success">${record.account_updated}</span>
+                            </div>
+                            <div class="d-none d-md-block col-12 col-md-1">
+                                <button class="trl-srv btn btn-primary btn-sm d-flex align-items-center mb-2 p-0 px-1" data-type="google"><i class="fs-4 las la-language"></i> Google</button>
+                                <button class="trl-srv btn btn-primary btn-sm d-flex align-items-center mb-2 p-0 px-1" data-type="deepl"><i class="fs-4 las la-language"></i> DeepL</button>
+                                <button class="txt-uplower btn btn-primary btn-sm d-flex align-items-center p-0 px-1" data-actual="lower"><i class="fs-4 las la-text-height"></i>ransform</button>
+                            </div>
+                        </div>
+                        `);
+                    });
+                }
+                
                 generatePagination(result);
             } else {
                 console.error(result);

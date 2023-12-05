@@ -59,20 +59,32 @@
         }
         , function(result) {
             if (result.status == 'success'){
-                result.message.data.forEach(function(record) {
+                if (result.message.data.length == 0) {
                     $('#records-list #records-list-body').append(`
                     <div class="row">
-                        <div class="col-12 col-md-3 original_tag">${record.original_tag}</div>
-                        <div class="col-12 col-md-9">
-                            <div class="translation-bubble">
-                                <span class="text">
-                                ${(record.account_value.length > 0 ? record.account_value : (record.local_value.length > 0 ? record.local_value : record.original_value))}
-                                </span>
+                        <div class="col-12">
+                            <div class="alert alert-warning" role="alert">
+                                No records found
                             </div>
                         </div>
                     </div>
                     `);
-                });
+                } else {
+                    result.message.data.forEach(function(record) {
+                        $('#records-list #records-list-body').append(`
+                        <div class="row">
+                            <div class="col-12 col-md-3 original_tag">${record.original_tag}</div>
+                            <div class="col-12 col-md-9">
+                                <div class="translation-bubble">
+                                    <span class="text">
+                                    ${(record.account_value.length > 0 ? record.account_value : (record.local_value.length > 0 ? record.local_value : record.original_value))}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        `);
+                    });
+                }
                 generatePagination(result);
             } else {
                 console.error(result);

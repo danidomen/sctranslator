@@ -127,6 +127,12 @@
             <div class="alert alert-success">
                 <ul>
                     <li>
+                        2023-12-05
+                        <ul class="fs-7">
+                            <li>Added Chinese Simplified global translation</li>
+                        </ul>
+                    </li>
+                    <li>
                         2023-11-21
                         <ul class="fs-7">
                             <li>You can now search or exclude using a specific part of a tag and/or value. Example: <i>tag:ui_weapons value:heal</i></li>
@@ -197,6 +203,7 @@
             <div class="h2 text-center">Thanks to</div>
             <div class="thanks-to alert alert-info">
                 <ul>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/G-Lao">G-Lao</a> for the global Chinese Simplified translations and the awesome Star Citizen Chinese Localization community at <a href="https://starcitizenzw.com/" target="_blank">starcitizenzw.com</a></li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/Nxzzin">[NF] Nxzzin</a> for the global Portuguese translations</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/nekomiyanono">nekomiyanono</a> for the global Chinese Traditional translations</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/Dymerz">Dymerz</a> & <a target="_blank" href="https://robertsspaceindustries.com/citizens/IFA-ROBdk97">IFA-ROBdk97</a> for the global.ini translations GitHub repository</li>
