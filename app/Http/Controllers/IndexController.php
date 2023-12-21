@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\GeneralHelper;
 use App\Models\TranslationAccount;
+use App\Models\TranslationLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\TranslationRecord;
@@ -25,7 +26,7 @@ class IndexController extends Controller
             $hash = $data['hash'];
             $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
             if ($account) {
-                $title = 'Translations: '.$account->account_name;
+                $title = __('global.translation_title', ['account_name' => $account->account_name]);
                 $url = $hash.'/'.$token;
             } else {
                 $token = false;
@@ -37,7 +38,7 @@ class IndexController extends Controller
             if ($account) {
                 $token = $account->admin_token;
                 $hash = $account->translation_hash;
-                $title = 'Translations: '.$account->account_name;
+                $title = __('global.translation_title', ['account_name' => $account->account_name]);;
                 $url = $hash.'/'.$token;
                 $cookieValue = json_encode([
                     'token_admin' => $token,
@@ -49,15 +50,14 @@ class IndexController extends Controller
 
         
 
-        $records = Cache::remember('last_global_updated', 60 * 60, function () {
+        $records = Cache::remember('last_global_updated_v2', 60 * 60, function () {
             $last7Days = now()->subDays(7)->toDateString();
             $customDate = '2023-10-17';
 
-            $fresh_records = TranslationRecord::select(DB::raw('COUNT(*) as no_records'), 'locale', DB::raw('MAX(updated_at) as last_update'))
-            ->where('updated_at', '>=', $last7Days)
-            ->where('updated_at', '>', $customDate)
+            $fresh_records = TranslationLocale::select(DB::raw('cache_records_last_7_days as no_records'), 'locale', DB::raw('cache_last_update as last_update'))
+            ->where('cache_last_update', '>=', $last7Days)
+            ->where('cache_last_update', '>', $customDate)
             ->groupBy('locale')
-            //->orderBy(DB::raw('COUNT(*)'), 'DESC')
             ->orderBy('last_update', 'DESC')
             ->get();
             return $fresh_records;
@@ -81,7 +81,7 @@ class IndexController extends Controller
 
     private function getLastTenTranslationsAccounts()
     {
-        $topTen = Cache::remember('last_ten', 60 * 60, function () {
+        $topTen = Cache::remember('last_ten_v2', 60 * 60, function () {
             $topTen = TranslationAccount::getAllAccountsCatalogsInfo(10);
             return $topTen;
         });
@@ -90,7 +90,7 @@ class IndexController extends Controller
 
     public function publicCatalogs()
     {
-        $catalogs = Cache::remember('public_catalogs', 60 * 60, function () {
+        $catalogs = Cache::remember('public_catalogs_v2', 60 * 60, function () {
             $catalogs = TranslationAccount::getAllAccountsCatalogsInfo();
             return $catalogs;
         });
@@ -100,7 +100,7 @@ class IndexController extends Controller
 
     public function edit(Request $request, $locale, $hash, $token_admin = null){
         $template = 'tables.index';
-        $catalog_name = 'Global';
+        $catalog_name = __('global.global_title');
         $cookie = false;
         $is_admin = false;
         $edit_global = false;
@@ -143,6 +143,9 @@ class IndexController extends Controller
         if ($cookie) {
             $response->withCookie($cookie);
         }
+        if ($is_admin && $account) {
+            $response->header('X-Robots-Tag', 'noindex, nofollow');
+        }
         return $response;
         //return view($template, ['hash' => $hash, 'token_admin' => $token_admin, 'locale' => $locale])->withCookie($cookie);
     }
@@ -175,7 +178,8 @@ class IndexController extends Controller
 
         return response($fileContent, Response::HTTP_OK)
             ->header('Content-Type', 'text/plain; charset=utf-8')
-            ->header('Content-Disposition', 'attachment; filename=' . $filename);
+            ->header('Content-Disposition', 'attachment; filename=' . $filename)
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function sitemap(){

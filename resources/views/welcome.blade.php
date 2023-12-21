@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1 class="text-center">Star Citizen Translation Tool</h1>
+    <h1 class="text-center">{{__('global.tool_title')}}</h1>
     <p class="text-center">
-        Latest english version: <span class="badge bg-primary">3.21.1 PTU.8892745</span>
+        {{__('global.label_last_english')}}: <span class="badge bg-primary">3.22.0-PTU.9001690</span>
     </p>
     <div class="container">
         <div class="mb-5">
-            <div class="h2 text-center">How to</div>
+            <div class="h2 text-center">{{__('global.label_how_to')}}</div>
             <div class="text-center flex-wrap alert alert-warning">
                 <div class="mb-3">
                     <a target="_blank" class="btn btn-primary" href="https://youtu.be/kuNCkzrs1v8">
-                        How to make your own translations
+                        {{__('global.label_how_to_make_your_own_translations')}}
                     </a>
                 </div>
                 <div>
                     <a target="_blank" class="btn btn-primary" href="https://youtu.be/psdsTLBWII8">
-                        Download any language file (global or for custom translations accounts) & apply to the game
+                        {{__('global.label_how_to_download_file')}}
                     </a>
                 </div>
             </div>
@@ -26,7 +26,7 @@
     <div class="container">
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Supported officially by CIG
+                {{__('global.label_supported_by_cig')}}
             </a>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
@@ -42,9 +42,9 @@
         </div>
         <div class="text-center mt-5 mb-3">
             <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
-                Unsupported officially in-game yet
+                {{__('global.label_unsupported_yet')}}
             </a>
-            <p>but you can use it over another lang</p>
+            <p>{{__('global.label_unsupported_yet_1')}}</p>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
             @foreach ($locales as $locale)
@@ -61,12 +61,12 @@
     <div class="container mt-5">
         @if ($token_admin == '')
         <div>
-            <div class="h2 text-center">Create your translation catalog</div>
+            <div class="h2 text-center">{{__('global.create_translations_title')}}</div>
             <div class="alert alert-light">
                 <p class="text-center">
-                    To create your own translations to any language, you can create your free account (no email required).
+                    {{__('global.create_translations_text_1')}}
                     <br><br>
-                    If any language have a global translation (<a style="color:initial;" href="https://github.com/Dymerz/StarCitizen-Localization" target="_blank">https://github.com/Dymerz/StarCitizen-Localization</a>) the translation appear on the corresponding language as a starting point.
+                    {{__('global.create_translations_text_2')}} (<a style="color:initial;" href="https://github.com/Dymerz/StarCitizen-Localization" target="_blank">https://github.com/Dymerz/StarCitizen-Localization</a>) {{__('global.create_translations_text_3')}}
                     <br><br>
                     Once you are confident with your translations, you can ask me to mix with the global ones (<a style="color:initial;" target="_blank" href="https://robertsspaceindustries.com/spectrum/messages/member/12280">in Spectrum as danidomen</a>)
                     <br><br>
@@ -108,12 +108,12 @@
                 <div class="row">
                         <div class="col-6 col-md-3"><strong>Language</strong></div>
                         <div class="col-6 col-md-3"><strong>Account</strong></div>
-                        <div class="col-6 col-md-3"><strong>Reviewed records</strong></div>
+                        <div class="col-6 col-md-3"><strong>Reviewed last 7 days</strong></div>
                         <div class="col-6 col-md-3"><strong>Last change</strong></div>
                         @foreach ($last_ten as $record)
                             <div class="col-6 col-md-3"><strong><span class="title-flag flag m-auto mb-1" style="width: 28px; height: 28px; --bg-flag:url('/images/{{ $record->locale }}.svg')">{{ $record->locale }}</span></strong></div>
                             <div class="col-6 col-md-3"><a href="{{route('homepage')}}/edit/{{$record->locale}}/{{$record->translation_hash}}">{{ $record->account_name }}</a></div>
-                            <div class="col-6 col-md-3"><span class="badge bg-primary">{{ $record->no_records }}</span></div>
+                            <div class="col-6 col-md-3"><span class="badge bg-primary">{{ $record->last_7_days_records }}</span></div>
                             <div class="col-6 col-md-3">{{ $record->last_update }}</div>   
                         @endforeach
                 </div>
@@ -126,6 +126,12 @@
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2023-12-18
+                        <ul class="fs-7">
+                            <li>Overall site performance was improved as statistics for calculating translation records are now cached on the server</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-12-05
                         <ul class="fs-7">

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class TranslationAccount extends Model
 {
@@ -15,8 +16,8 @@ class TranslationAccount extends Model
 
     public static function getAllAccountsCatalogsInfo($limit = false)
     {
-        $catalogs = TranslationAccount::select(DB::raw('COUNT(*) as no_records'), 'account_name', 'translation_hash', DB::raw('MAX(rl.updated_at) as last_update'), 'locale')
-        ->join('translation_account_records as rl', function ($join) {
+        $catalogs = TranslationAccount::select(DB::raw('records as no_records'), 'last_7_days_records', 'account_name', 'translation_hash', 'last_update', 'locale')
+        ->join('translation_account_locales_cache as rl', function ($join) {
             $join->on('translation_accounts.id_account', '=', 'rl.id_account');
         })
         ->where('public', 1)

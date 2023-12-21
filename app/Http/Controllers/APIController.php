@@ -29,7 +29,7 @@ class APIController extends Controller
             'message' => $translatedRecords
         ];
         
-        return response()->json($result);
+        return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function setData(Request $request){
@@ -108,7 +108,7 @@ class APIController extends Controller
             ];
         }
         
-        return response()->json($result);
+        return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function createAccount(Request $request){
@@ -175,7 +175,7 @@ class APIController extends Controller
         if ($cookie) {
             $response->withCookie($cookie);
         }
-        return $response;
+        return $response->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function upload(Request $request)
@@ -340,6 +340,6 @@ class APIController extends Controller
             ];
         }
 
-        return response()->json($result);
+        return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 }
