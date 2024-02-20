@@ -3,7 +3,7 @@
 @section('content')
     <h1 class="text-center">{{__('global.tool_title')}}</h1>
     <p class="text-center">
-        {{__('global.label_last_english')}}: <span class="badge bg-primary">3.22.0-PTU.9001690</span>
+        {{__('global.label_last_english')}}: <span class="badge bg-primary">3.22.0-LIVE.9003408</span>
     </p>
     <div class="container">
         <div class="mb-5">
