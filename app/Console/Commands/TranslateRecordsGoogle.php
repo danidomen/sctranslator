@@ -9,8 +9,8 @@ use GuzzleHttp\Client;
 
 class TranslateRecordsGoogle extends Command
 {
-    protected $signature = 'translate:records-google {locale=es}';
-    protected $description = 'Translate records to the specified locale using DeepL';
+    protected $signature = 'translate:records-google {locale=es} {type=modified} ';
+    protected $description = 'Translate records to the specified locale using Google';
     
     public function __construct()
     {
@@ -44,8 +44,23 @@ class TranslateRecordsGoogle extends Command
         })
         ->get();
 
-        //dump($missingTranslations->count());
-        //exit();
+        
+
+        if ($this->argument('type') == 'modified') {
+            $modifiedTranslations = TranslationRecord::where('locale', 'en')
+            ->whereExists(function ($query) use ($locale) {
+                    $query->select(DB::raw(1))
+                        ->from('translation_records as tr_es')
+                        ->whereRaw('tr_es.tag = translation_records.tag')
+                        ->where('tr_es.locale', $locale)
+                        ->where('tr_es.value', '!=', '')
+                        ->where('translation_records.updated_at', '>', DB::raw('tr_es.updated_at'));
+                }
+            )->get();
+
+            $missingTranslations = $modifiedTranslations;
+        }
+
         $missingTranslationsChunks = $missingTranslations->chunk(20);
         foreach ($missingTranslationsChunks as $missingTranslationsChunk) {
 
@@ -91,7 +106,5 @@ class TranslateRecordsGoogle extends Command
         ->count();
 
         $this->info($inserted .' Translation records translated successfully for '.$locale.'!');
-
-        
     }
 }

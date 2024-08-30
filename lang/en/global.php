@@ -15,6 +15,7 @@ return [
     'create_translations_text_1' => 'To create your own translations to any language, you can create your free account (no email required).',
     'create_translations_text_2' => 'If any language have a global translation',
     'create_translations_text_3' => 'the translation appear on the corresponding language as a starting point.',
+    'info_unsupported_cirillic' => 'About Cyrillic characters (Ukranian, Russian,...), the game support it if you use the "g_language" in your user.cfg file as "korean_(south_korea)"',
     '' => '',
     '' => '',
     '' => '',

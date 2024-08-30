@@ -25,7 +25,7 @@
     <h2 class="text-center">{{$title}}</h2>
     <div class="container">
         <div class="text-center mt-5 mb-3">
-            <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
+            <a href="https://robertsspaceindustries.com/spectrum/community/SC/forum/1/thread/star-citizen-community-localization-update/6258461" class="h3" target="__blank">
                 {{__('global.label_supported_by_cig')}}
             </a>
         </div>
@@ -41,10 +41,13 @@
             @endforeach
         </div>
         <div class="text-center mt-5 mb-3">
-            <a href="https://robertsspaceindustries.com/comm-link//19456-Star-Citizen-Alpha-3200" class="h3" target="__blank">
+            <a href="https://robertsspaceindustries.com/spectrum/community/SC/forum/1/thread/star-citizen-community-localization-update/6258461" class="h3" target="__blank">
                 {{__('global.label_unsupported_yet')}}
             </a>
             <p>{{__('global.label_unsupported_yet_1')}}</p>
+            <div class="alert alert-info">
+                {{__('global.info_unsupported_cirillic')}}
+            </div>
         </div>
         <div class="flags d-flex gap-5 gap-5 justify-content-center flex-wrap">
             @foreach ($locales as $locale)
@@ -126,6 +129,22 @@
             <div class="h2 text-center">Changelog</div>
             <div class="alert alert-success">
                 <ul>
+                    <li>
+                        2024-08-29
+                        <ul class="fs-7">
+                            <li>Added Catalan global translation repository (automatic periodical updates)</li>
+                            <li>Added Ukrainian global translation repository (automatic periodical updates)</li>
+                            <li>Added Russian global translation repository (automatic periodical updates)</li>
+                            <li>Added support for 'ua' locale</li>
+                            <li>Added support for 'lt' locale</li>
+                        </ul>
+                    </li>
+                    <li>
+                        2024-06-26
+                        <ul class="fs-7">
+                            <li>Added support for 'tr' locale</li>
+                        </ul>
+                    </li>
                     <li>
                         2023-12-18
                         <ul class="fs-7">
@@ -209,6 +228,10 @@
             <div class="h2 text-center">Thanks to</div>
             <div class="thanks-to alert alert-info">
                 <ul>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/ildi">ildi</a> for the global Catalan repository <a target="_blank" href="https://github.com/ildirda/Catalanitzador-Star-Citizen/">https://github.com/ildirda/Catalanitzador-Star-Citizen/</a> </li>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/VALDEUS">VALDEUS</a> for the global Ukrainian repository <a target="_blank" href="https://github.com/Vova-Bob/SC_localization_UA/">https://github.com/Vova-Bob/SC_localization_UA/</a> </li>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/n1ghter">n1ghter</a> for the global Russian repository <a target="_blank" href="https://github.com/n1ghter/StarCitizenRu/">https://github.com/n1ghter/StarCitizenRu/</a> </li>
+                    <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/alicini">Ali Cini</a> for the global Turkish translations</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/G-Lao">G-Lao</a> for the global Chinese Simplified translations and the awesome Star Citizen Chinese Localization community at <a href="https://starcitizenzw.com/" target="_blank">starcitizenzw.com</a></li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/Nxzzin">[NF] Nxzzin</a> for the global Portuguese translations</li>
                     <li><a target="_blank" href="https://robertsspaceindustries.com/citizens/nekomiyanono">nekomiyanono</a> for the global Chinese Traditional translations</li>

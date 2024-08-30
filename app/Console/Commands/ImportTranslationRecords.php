@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\TranslationLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Console\Command;
 use App\Models\TranslationRecord;
@@ -21,6 +22,11 @@ class ImportTranslationRecords extends Command
     {
         $filePath = $this->argument('file');
         $locale = $this->argument('locale');
+
+        if (TranslationLocale::where('locale', $locale)->doesntExist()) {
+            $this->error("Locale $locale is not supported.");
+            return;
+        }
 
         if (filter_var($filePath, FILTER_VALIDATE_URL) !== false) {
             // Es una URL válida, intenta obtener el contenido

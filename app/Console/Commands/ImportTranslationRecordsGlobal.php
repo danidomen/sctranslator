@@ -37,6 +37,18 @@ class ImportTranslationRecordsGlobal extends Command
                 'locale' => 'br',
                 'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/portuguese_(brazil)/global.ini'
             ],
+            [
+                'locale' => 'ua',
+                'url' => 'https://raw.githubusercontent.com/Vova-Bob/SC_localization_UA/main/Data/Localization/korean_(south_korea)/global.ini'
+            ],
+            [
+                'locale' => 'ru',
+                'url' => 'https://github.com/n1ghter/StarCitizenRu/raw/master/data/Localization/korean_(south_korea)/global.ini'
+            ],
+            [
+                'locale' => 'es_ca',
+                'url' => 'https://raw.githubusercontent.com/ildirda/Catalanitzador-Star-Citizen/main/global.ini'
+            ]
             
             /*[
                 'locale' => 'es',

@@ -163,8 +163,17 @@ class IndexController extends Controller
         $translatedRecords = $translatedRecords->get();
 
         $fileContent = '';
+        $ampersands = [
+            '&amp;' => '&',
+            '&lt;' => '<',
+            '&gt;' => '>',
+            '&apos;' => "'",
+            '&quot;' => '"',
+            '&nbsp;' => ' ',
+        ];
         foreach ($translatedRecords as $record) {
             $value = $record->account_value != '' ? $record->account_value : ($record->local_value != '' ? $record->local_value : $record->original_value);
+            $value = str_replace(array_keys($ampersands), array_values($ampersands), $value);
             $fileContent .= "{$record->original_tag}={$value}\n";
         }
 
