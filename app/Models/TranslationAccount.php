@@ -8,11 +8,47 @@ use Carbon\Carbon;
 
 class TranslationAccount extends Model
 {
-    protected $table = 'translation_accounts';  // Especifica el nombre de la tabla (esto es opcional si el nombre de la tabla sigue las convenciones de Laravel)
+    protected $table = 'translation_accounts';
 
-    // Estos campos se pueden asignar masivamente
-    protected $fillable = ['account_name', 'translation_hash', 'admin_token'];
+    protected $primaryKey = 'id_account';
 
+    protected $fillable = ['account_name', 'translation_hash', 'admin_token', 'review_token', 'public'];
+
+    public function users()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'translation_account_users',
+            'account_id',   // foreignPivotKey: columna pivot que referencia a TranslationAccount
+            'user_id',      // relatedPivotKey: columna pivot que referencia a User
+            'id_account',
+            'id'
+        )
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function accountUsers()
+    {
+        return $this->hasMany(TranslationAccountUser::class, 'account_id', 'id_account');
+    }
+
+    public function records()
+    {
+        return $this->hasMany(TranslationAccountRecord::class, 'id_account', 'id_account');
+    }
+
+    /**
+     * Get locale counts (locale => count) for this account.
+     */
+    public function getLocaleCounts(): array
+    {
+        return TranslationAccountRecord::where('id_account', $this->id_account)
+            ->selectRaw('locale, count(*) as count')
+            ->groupBy('locale')
+            ->pluck('count', 'locale')
+            ->toArray();
+    }
 
     public static function getAllAccountsCatalogsInfo($limit = false)
     {

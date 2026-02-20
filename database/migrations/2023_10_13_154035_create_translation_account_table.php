@@ -19,7 +19,7 @@ class CreateTranslationAccountTable extends Migration
             $table->string('translation_hash', 45);
             $table->string('admin_token', 45);
             $table->string('review_token', 45);
-            $table->text('last_ips');
+            $table->text('ips');
             $table->date('last_generated');
             $table->timestamps();  // Esto agregará los campos created_at y updated_at
         });

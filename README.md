@@ -1,64 +1,131 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
-
 <p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="https://sctranslator.danidomen.com/logo_sct_256.png" alt="Star Citizen Translator" width="128">
 </p>
 
-## About Laravel
+# Star Citizen Translation Tool (SCTranslator)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Herramienta de localización comunitaria para **Star Citizen**. Permite ver, editar y descargar traducciones del juego, tanto las globales mantenidas por la comunidad como catálogos personalizados por cuenta.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Características
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Traducciones globales**: Catálogo oficial de la comunidad con múltiples idiomas.
+- **Cuentas de traducción**: Crear catálogos propios, públicos o privados.
+- **Editor**: Interfaz para editar traducciones por locale (idioma).
+- **Descarga**: Exportar traducciones en formato `.ini.txt` para aplicar en el juego.
+- **Autenticación**: Login/registro con Laravel Breeze, roles (admin, editor, review) por cuenta.
+- **Legacy**: Migración de cuentas con tokens (admin_token, review_token) a usuarios.
+- **Cloudflare Turnstile**: Protección anti-bot en formularios de auth.
+- **Dashboard**: Gestión de cuentas, miembros, locales y visibilidad pública/privada.
+- **API**: Consulta y edición de datos vía AJAX.
 
-## Learning Laravel
+## Requisitos
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.2+
+- MySQL
+- Composer
+- Node.js y npm (para compilar assets)
+- Claves de [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) (opcional, configurable)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalación
 
-## Laravel Sponsors
+```powershell
+# Clonar repositorio
+git clone https://github.com/tu-usuario/sctranslator.git
+cd sctranslator
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+# Instalar dependencias PHP
+composer install
 
-### Premium Partners
+# Copiar y configurar entorno
+copy .env.example .env
+php artisan key:generate
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+# Configurar .env (DB_*, APP_URL, TURNSTILE_* si aplica)
 
-## Contributing
+# Ejecutar migraciones
+php artisan migrate
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# Instalar dependencias Node y compilar assets
+npm install
+npm run production
+```
 
-## Code of Conduct
+## Compilación de assets (Laravel Mix)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+El proyecto usa **Laravel Mix** para compilar CSS y JavaScript. Los archivos fuente están en `resources/` y se generan en `public/`.
 
-## Security Vulnerabilities
+| Origen | Destino |
+|--------|---------|
+| `resources/css/app.css` (Tailwind + estilos propios) | `public/css/app.css` |
+| `resources/js/app.js` | `public/js/app.js` |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**Comandos:**
 
-## License
+```powershell
+# Desarrollo (sin minificar, con source maps)
+npm run development
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Producción (minificado, optimizado)
+npm run production
+
+# Modo watch (recarga al cambiar archivos)
+npm run watch
+```
+
+**Importante:** Para desplegar en producción hay que ejecutar `npm run production` antes de subir. Lo que se sirve al usuario son los archivos compilados en `public/css/` y `public/js/`; las carpetas `resources/css` y `resources/js` solo se usan en tiempo de build.
+
+## Configuración
+
+Variables relevantes en `.env`:
+
+| Variable | Descripción |
+|----------|-------------|
+| `APP_URL` | URL base de la aplicación |
+| `DB_*` | Conexión MySQL |
+| `TURNSTILE_SITE_KEY` | Clave pública de Cloudflare Turnstile |
+| `TURNSTILE_SECRET_KEY` | Clave secreta |
+| `TURNSTILE_ENABLED` | `true`/`false` para activar/desactivar Turnstile |
+
+## Rutas principales
+
+| Ruta | Descripción |
+|------|-------------|
+| `/` | Portada, traducciones globales |
+| `/edit/{locale}/{hash}/{token?}` | Editor de traducciones |
+| `/dashboard` | Panel de cuentas (autenticado) |
+| `/public-catalogs` | Listado de catálogos públicos |
+| `/download` | Descarga de traducciones |
+
+## Comandos Artisan
+
+| Comando | Descripción |
+|---------|-------------|
+| `php artisan cache:generate` | Regenerar datos de caché (locales, cuentas) |
+| `php artisan translation-accounts:cleanup-inactive` | Eliminar cuentas sin actividad en X meses (por defecto 6) |
+| `php artisan translation-accounts:cleanup-inactive --dry-run` | Simular limpieza sin borrar |
+
+Otros comandos disponibles para importar registros, traducción automática, glosario, etc.
+
+## Tecnologías
+
+- **Backend:** Laravel 12, PHP 8.2+
+- **Frontend:** Blade, Tailwind CSS, Bootstrap 5, Alpine.js, jQuery
+- **Auth:** Laravel Breeze
+- **Base de datos:** MySQL
+- **Build:** Laravel Mix (PostCSS, Tailwind, Autoprefixer)
+
+## Estructura de datos principal
+
+- `translation_accounts`: Cuentas de traducción (global o personalizadas)
+- `translation_account_records`: Registros por cuenta, locale y tag
+- `translation_account_users`: Relación usuarios–cuentas con roles (admin, editor, review)
+- `translation_records`: Registros globales (tabla base)
+- `translation_locales`: Idiomas soportados
+
+## Disclaimer
+
+Este es un sitio de fans no oficial, no afiliado a Cloud Imperium. El contenido del sitio que no sea de su autor o usuarios es propiedad de sus respectivos dueños. Star Citizen®, Roberts Space Industries® y Cloud Imperium® son marcas registradas de Cloud Imperium Rights LLC.
+
+## Licencia
+
+[MIT](https://opensource.org/licenses/MIT)

@@ -31,7 +31,8 @@ class ImportTranslationRecordsGlobal extends Command
             ],
             [
                 'locale' => 'it',
-                'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/italian_(italy)/global.ini'
+                //'url' => 'https://raw.githubusercontent.com/Dymerz/StarCitizen-Localization/main/data/Localization/italian_(italy)/global.ini'
+                'url' => 'https://drive.google.com/uc?export=download&id=1nS6AvSXgctANr-enrFg5XkZVUdY4N5qH'
             ],
             [
                 'locale' => 'br',

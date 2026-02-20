@@ -7,32 +7,34 @@
 @endsection
 
 @section('content')
-    @include('toolbox', ['locale' => $locale, 'hash' => $hash])
-    <div class="h1 d-flex align-items-center my-3">
-        <div class="d-inline-block me-3">
-            <span class="title-flag flag" style="--bg-flag:url(/images/{{$locale}}.svg)"></span>
+    <div class="container">
+        @include('toolbox', ['locale' => $locale, 'hash' => $hash])
+        <div class="h1 d-flex align-items-center my-3">
+            <div class="d-inline-block me-3">
+                <span class="title-flag flag" style="--bg-flag:url(/images/{{$locale}}.svg)"></span>
+            </div>
+            - <h1 class="mb-0 ms-2">Catalog: {{$catalog_name}} - {{$locale}}</h1>
         </div>
-        - <h1 class="mb-0 ms-2">Catalog: {{$catalog_name}} - {{$locale}}</h1>
+        @include('tables.search')
+        <nav aria-label="Pagination" class="my-2">
+            <ul class="pagination flex-wrap">
+                
+            </ul>
+        </nav>
+        <div id="records-list" class="table container-fluid">
+            <div class="row container-fluid pt-3">
+                <div class="col-12 col-md-3 h6">Tag</div>
+                <div class="col-12 col-md-9 h6">Translation</div>
+            </div>
+            <div id="records-list-body" class="container-fluid">
+            </div>
+        </div>
+        <nav aria-label="Pagination">
+            <ul class="pagination flex-wrap">
+                
+            </ul>
+        </nav>
     </div>
-    @include('tables.search')
-    <nav aria-label="Pagination">
-        <ul class="pagination flex-wrap">
-            
-        </ul>
-    </nav>
-    <div id="records-list" class="table container-fluid">
-        <div class="row container-fluid pt-3">
-            <div class="col-12 col-md-3 h6">Tag</div>
-            <div class="col-12 col-md-9 h6">Translation</div>
-        </div>
-        <div id="records-list-body" class="container-fluid">
-        </div>
-    </div>
-    <nav aria-label="Pagination">
-        <ul class="pagination flex-wrap">
-            
-        </ul>
-    </nav>
 @endsection
 
 @section('after_scripts')

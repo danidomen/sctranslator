@@ -23,9 +23,9 @@
             </ul>
             <div class="alert alert-info">
                 <h4 class="alert-heading">TIPS</h4>
-                <p>Filters works with search. You can mix the filters with the search/exclude to refine your searching</p>
-                <p>It is not necessary to fill in all of them, since when you download the INI, download all of them completely, first looking to see if you have a translation, if there is not one, take the one from the local global language, and if there is not one, take the original in English. This always keeps the file complete</p>
-                <p>All the filters & search/exclude also useful when you combine it with the "Download only filtered", since you can generate a partial file with your terms in case you want to combine it with another translation account or another system</p>
+                <p>- Filters works with search. You can mix the filters with the search/exclude to refine your searching</p>
+                <p>- It is not necessary to fill in all of them, since when you download the INI, download all of them completely, first looking to see if you have a translation, if there is not one, take the one from the local global language, and if there is not one, take the original in English. This always keeps the file complete</p>
+                <p>- All the filters & search/exclude also useful when you combine it with the "Download only filtered", since you can generate a partial file with your terms in case you want to combine it with another translation account or another system</p>
             </div>
         </div>
     </div>

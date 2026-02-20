@@ -3,6 +3,7 @@
 @section('title', 'ADMIN: Catalog '.$catalog_name.' - '.$locale)
 
 @section('content')
+<div class="container">
     @include('toolbox', ['locale' => $locale, 'hash' => $hash, 'token_admin' => $token_admin])
     <div class="h1 d-flex align-items-center my-3">
         <div class="d-inline-block me-3">
@@ -64,7 +65,7 @@
         </div>
     </div>
     @include('tables.search')
-    <nav aria-label="Pagination">
+    <nav aria-label="Pagination" class="mt-3 mb-2">
         <ul class="pagination flex-wrap">       
         </ul>
     </nav>
@@ -84,6 +85,7 @@
         <ul class="pagination flex-wrap">       
         </ul>
     </nav>
+</div>
 @endsection
 
 @section('after_scripts')

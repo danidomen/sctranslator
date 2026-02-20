@@ -3,15 +3,8 @@
 @section('title', 'Public Account Catalog translations')
 
 @section('content')
-<div class="d-flex justify-content-between flex-wrap">
-    <div>
-        <a href="{{route('homepage')}}" title="Homepage">
-            <button class="btn btn-primary btn-lg"><i class="las la-home"></i> Homepage</button>
-        </a>
-    </div>
-</div>
-<div class="container">
-    <h1 class="text-center">Public Account Catalog translations</h1>
+<div class="container mt-5">
+    <h1 class="text-center h1 fw-bold fs-1">Public Account Catalog translations</h1>
     <div class="mt-5">
         <div class="text-center flex-wrap alert alert-light">
             <div class="mb-3">

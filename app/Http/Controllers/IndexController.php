@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\GeneralHelper;
 use App\Models\TranslationAccount;
+use App\Models\TranslationAccountUser;
 use App\Models\TranslationLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ use App\Models\TranslationRecord;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
+use League\Csv\Reader;
 
 class IndexController extends Controller
 {
@@ -21,32 +23,6 @@ class IndexController extends Controller
         $url = 'global';
         $data = json_decode($request->cookie('translationAccount'), true);
         $title = __('global.global_translations');
-        if ($data) {
-            $token = $data['token_admin'];
-            $hash = $data['hash'];
-            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
-            if ($account) {
-                $title = __('global.translation_title', ['account_name' => $account->account_name]);
-                $url = $hash.'/'.$token;
-            } else {
-                $token = false;
-                $hash = 'global';
-            }
-        } else {
-            $ip = $request->ip();
-            $account = TranslationAccount::where('ips', 'LIKE', "%$ip%")->first();
-            if ($account) {
-                $token = $account->admin_token;
-                $hash = $account->translation_hash;
-                $title = __('global.translation_title', ['account_name' => $account->account_name]);;
-                $url = $hash.'/'.$token;
-                $cookieValue = json_encode([
-                    'token_admin' => $token,
-                    'hash' => $hash
-                ]);
-                GeneralHelper::generateTranslationCookie($cookieValue);
-            }
-        }
 
         
 
@@ -98,47 +74,71 @@ class IndexController extends Controller
         return view('public-catalogs', ['catalogs' => $catalogs]);
     }
 
-    public function edit(Request $request, $locale, $hash, $token_admin = null){
+    public function edit(Request $request, $locale, $hash, $token_admin = null)
+    {
         $template = 'tables.index';
         $catalog_name = __('global.global_title');
         $cookie = false;
         $is_admin = false;
         $edit_global = false;
-        
+        $account = null;
+
         if (!in_array($locale, GeneralHelper::validLocales())) {
             $locale = 'en';
         }
-        
+
         if ($hash != 'global') {
             $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
             if ($account) {
                 $catalog_name = $account->account_name;
-                if ($token_admin && $token_admin == $account->admin_token) {
+
+                $hasToken = $token_admin && ($token_admin === $account->admin_token || $token_admin === $account->review_token);
+
+                if ($hasToken && !auth()->check()) {
+                    return redirect()->route('edit.login_required', [
+                        'redirect' => "/edit/{$locale}/{$hash}/{$token_admin}",
+                    ]);
+                }
+
+                if (auth()->check()) {
+                    $pivot = $account->accountUsers()->where('user_id', auth()->id())->first();
+                    if ($pivot && $pivot->canEdit()) {
+                        $is_admin = true;
+                        $token_admin = $account->admin_token ?? $account->review_token ?? 'session';
+                    } elseif ($hasToken) {
+                        $role = ($token_admin === $account->admin_token) ? TranslationAccountUser::ROLE_ADMIN : TranslationAccountUser::ROLE_EDITOR;
+                        TranslationAccountUser::firstOrCreate(
+                            ['account_id' => $account->id_account, 'user_id' => auth()->id()],
+                            ['role' => $role]
+                        );
+                        $is_admin = true;
+                        $token_admin = $account->admin_token ?? $account->review_token ?? 'session';
+                    } else {
+                        $token_admin = false;
+                    }
+                } elseif ($token_admin && $token_admin === $account->admin_token) {
                     $is_admin = true;
-                }else{
+                } else {
                     $token_admin = false;
                 }
-            }else{
+            } else {
                 $hash = 'global';
                 $token_admin = false;
             }
         }
+
         if ($is_admin && $account) {
             $template = 'tables.admin';
-
-            $admin = $request->input('admin');
-            if($admin && $admin == 'danidomen'){
-                $edit_global = true;
-            } 
+            $edit_global = auth()->user()?->isGlobalAdmin() ?? false;
 
             $cookieValue = json_encode([
-                'token_admin' => $account->admin_token,
+                'token_admin' => $token_admin,
                 'hash' => $account->translation_hash,
                 'edit_global' => $edit_global,
             ]);
-            // Crear cookie
             $cookie = GeneralHelper::generateTranslationCookie($cookieValue);
         }
+
         $response = new \Illuminate\Http\Response(view($template, ['hash' => $hash, 'token_admin' => $token_admin, 'locale' => $locale, 'catalog_name' => $catalog_name]));
         if ($cookie) {
             $response->withCookie($cookie);
@@ -147,7 +147,13 @@ class IndexController extends Controller
             $response->header('X-Robots-Tag', 'noindex, nofollow');
         }
         return $response;
-        //return view($template, ['hash' => $hash, 'token_admin' => $token_admin, 'locale' => $locale])->withCookie($cookie);
+    }
+
+    public function editLoginRequired(Request $request)
+    {
+        $redirect = $request->input('redirect', route('dashboard'));
+
+        return view('edit-login-required', ['redirect' => $redirect]);
     }
 
     

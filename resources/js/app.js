@@ -1,30 +1,10 @@
-//require('./bootstrap');
+import './bootstrap';
 
-$(document).on('submit', '#create-account', '', function(e){
-    e.preventDefault();
-    e.stopPropagation();
-    $.post('/api/create-account', {
-        name: $('#account-name').val(),
-        copycat: $('#copycat_hash').val()
-    },'json').done(function(result){
-        if (result.status == 'success') {
-            console.log(result);
-            $('#account_hash').html(result.message.translation_hash);
-            $('#admin_token').html(result.message.admin_token);
-            $('#account_url').attr('href', `/edit/en/${result.message.translation_hash}`).html(window.location.origin+'/edit/en/'+result.message.translation_hash);
-            $('#account_admin_url').attr('href', `/edit/en/${result.message.translation_hash}/${result.message.admin_token}`).html(window.location.origin+'/edit/en/'+result.message.translation_hash+'/'+result.message.admin_token)
-            $('#account_admin_url_btn').attr('href', `/edit/en/${result.message.translation_hash}/${result.message.admin_token}`);
-            bootstrap.Modal.getInstance('#createAccountModal').hide();
-            bootstrap.Modal.getOrCreateInstance('#dataAccountModal').show();
-        } else {
-            $('#account_error').html(result.message).removeClass('d-none');
-            console.error(result);
-        }
-    }).fail(function(result){
-        console.error(result);
-    });
-    return false;
-});
+import Alpine from 'alpinejs';
+
+window.Alpine = Alpine;
+
+Alpine.start();
 
 $(document).on('focus','.translate-input', function(){
     onExpandableTextareaInput({ target:$(this)[0] })
@@ -102,4 +82,3 @@ window.copyToClipboard = function(element_id) {
 }
 
 document.addEventListener('input', onExpandableTextareaInput);
-

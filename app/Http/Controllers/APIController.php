@@ -32,82 +32,52 @@ class APIController extends Controller
         return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function setData(Request $request){
-        $result = [
-            'status' => 'error',
-            'message' => 'undefined'
-        ];
+    public function setData(Request $request)
+    {
+        $result = ['status' => 'error', 'message' => 'undefined'];
         $cookie = json_decode($request->cookie('translationAccount'), true);
-        $id_account = 0;
         $locale = $request->input('locale');
-        if ($tag = $request->input('tag')) {
-            if ($locale && in_array($locale, GeneralHelper::validLocales())) {
-                if ($hash = $request->input('hash')) {
-                    $account = TranslationAccount::where('translation_hash', '=', $hash)
-                                                    ->first();
-                    if ($account) {
-                        if ($admin_token = $request->input('token_admin')) {
-                            if ($admin_token == $account->admin_token) {
-                                $id_account = $account->id_account;
-                                if($cookie && isset($cookie['edit_global']) && $cookie['edit_global']){
-                                    TranslationRecord::updateOrCreate([
-                                        'tag' => $tag,
-                                        'locale' => $locale,
-                                    ], [
-                                        'value' => $request->input('value'),
-                                        'locked' => true
-                                    ]);
-                                }
-                                $record = TranslationAccountRecord::updateOrCreate([
-                                    'id_account' => $id_account,
-                                    'tag' => $tag,
-                                    'locale' => $locale,
-                                ], [
-                                    'value' => $request->input('value')
-                                ]);
-                                if ($record) {
-                                    $result = [
-                                        'status' => 'success',
-                                        'message' => $record
-                                    ];
-                                } else {
-                                    $result = [
-                                        'status' => 'error',
-                                        'message' => 'record_not_created'
-                                    ];
-                                }
-                            } else {
-                                $result = [
-                                    'status' => 'error',
-                                    'message' => 'invalid_admin_token'
-                                ];
-                            }
-                        }else{
-                            $result = [
-                                'status' => 'error',
-                                'message' => 'admin_token_required'
-                            ];
-                        }
-                    }
-                } else {
-                    $result = [
-                        'status' => 'error',
-                        'message' => __('errors.hash_required')
-                    ];
-                }
-            } else {
-                $result = [
-                    'status' => 'error',
-                    'message' => 'tag_required'
-                ];
-            }
-        } else {
-            $result = [
-                'status' => 'error',
-                'message' => 'valid_locale_required'
-            ];
+        if (!$tag = $request->input('tag')) {
+            return response()->json(['status' => 'error', 'message' => 'tag_required'])->header('X-Robots-Tag', 'noindex, nofollow');
         }
-        
+        if (!$locale || !in_array($locale, GeneralHelper::validLocales())) {
+            return response()->json(['status' => 'error', 'message' => 'valid_locale_required'])->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+        if (!$hash = $request->input('hash')) {
+            return response()->json(['status' => 'error', 'message' => __('errors.hash_required')])->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
+        if (!$account) {
+            return response()->json(['status' => 'error', 'message' => 'account_not_found'])->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        $canEdit = false;
+        $admin_token = $request->input('token_admin');
+        if ($admin_token && $admin_token === $account->admin_token) {
+            $canEdit = true;
+        } elseif (auth()->check()) {
+            $pivot = $account->accountUsers()->where('user_id', auth()->id())->first();
+            if ($pivot && $pivot->canEdit()) {
+                $canEdit = true;
+            }
+        }
+
+        if (!$canEdit) {
+            return response()->json(['status' => 'error', 'message' => 'admin_token_required'])->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        $editGlobal = $cookie && isset($cookie['edit_global']) && $cookie['edit_global'] && auth()->user()?->isGlobalAdmin();
+        if ($editGlobal) {
+            TranslationRecord::updateOrCreate(['tag' => $tag, 'locale' => $locale], ['value' => $request->input('value'), 'locked' => true]);
+        }
+
+        $record = TranslationAccountRecord::updateOrCreate(
+            ['id_account' => $account->id_account, 'tag' => $tag, 'locale' => $locale],
+            ['value' => $request->input('value')]
+        );
+
+        $result = $record ? ['status' => 'success', 'message' => $record] : ['status' => 'error', 'message' => 'record_not_created'];
         return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
@@ -116,6 +86,7 @@ class APIController extends Controller
             'status' => 'error',
             'message' => 'undefined'
         ];
+        return response()->json($result, 503);
         $ip = $request->ip();
 
         $cookie = false;
@@ -180,23 +151,45 @@ class APIController extends Controller
 
     public function upload(Request $request)
     {
-        $result = [
-            'status' => 'error',
-            'message' => 'undefined'
-        ];
+        $result = ['status' => 'error', 'message' => 'undefined'];
 
-        try{
+        try {
             $locale = $request->input('locale');
-            if ($locale && in_array($locale, GeneralHelper::validLocales())) {
-                if ($hash = $request->input('hash')) {
-                    $account = TranslationAccount::where('translation_hash', '=', $hash)
-                                                    ->first();
-                    if ($account) {
-                        if ($admin_token = $request->input('token_admin')) {
-                            if ($admin_token == $account->admin_token) {
-                                $id_account = $account->id_account;
-                                // Validar archivo
-                                $validator = Validator::make($request->all(), [
+            if (!$locale || !in_array($locale, GeneralHelper::validLocales())) {
+                $result['message'] = 'valid_locale_required';
+                return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+            $hash = $request->input('hash');
+            if (!$hash) {
+                $result['message'] = __('errors.hash_required');
+                return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            $account = TranslationAccount::where('translation_hash', '=', $hash)->first();
+            if (!$account) {
+                $result['message'] = 'account_not_found';
+                return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            $canEdit = false;
+            $admin_token = $request->input('token_admin');
+            if ($admin_token && $admin_token === $account->admin_token) {
+                $canEdit = true;
+            } elseif (auth()->check()) {
+                $pivot = $account->accountUsers()->where('user_id', auth()->id())->first();
+                if ($pivot && $pivot->canEdit()) {
+                    $canEdit = true;
+                }
+            }
+
+            if (!$canEdit) {
+                $result['message'] = 'admin_token_required';
+                return response()->json($result)->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            $id_account = $account->id_account;
+
+            $validator = Validator::make($request->all(), [
                                     'translationFile' => [
                                         'required',
                                         'max:16386',
@@ -294,46 +287,13 @@ class APIController extends Controller
                                             'message' => 'not_valid_tags_found'
                                         ];
                                     }
-                                } else {
-                                    $result = [
-                                        'status' => 'error',
-                                        'message' => implode('<br>', $validator->errors()->all())
-                                    ];
-                                }
-                            } else {
-                                $result = [
-                                    'status' => 'error',
-                                    'message' => 'invalid_admin_token'
-                                ];
-                            
-                            }
-                        } else {
-                            $result = [
-                                'status' => 'error',
-                                'message' => 'admin_token_required'
-                            ];
-                        
-                        }
-                    } else {
-                        $result = [
-                            'status' => 'error',
-                            'message' => 'account_not_found'
-                        ];
-                    }
-                } else {
-                    $result = [
-                        'status' => 'error',
-                        'message' => __('errors.hash_required')
-                    ];
-                
-                }
             } else {
                 $result = [
                     'status' => 'error',
-                    'message' => 'valid_locale_required'
+                    'message' => implode('<br>', $validator->errors()->all())
                 ];
             }
-        }catch(\Exception $e){
+        } catch (\Exception $e) {
             $result = [
                 'status' => 'error',
                 'message' => $e->getMessage()

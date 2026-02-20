@@ -1,4 +1,4 @@
-<div class="d-flex justify-content-between flex-wrap">
+<div class="d-flex gap-3 mt-3 flex-wrap">
     <div>
         <a href="{{route('homepage')}}" title="Homepage">
             <button class="btn btn-primary btn-lg"><i class="las la-home"></i> Homepage</button>
